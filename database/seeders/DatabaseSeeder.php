@@ -21,6 +21,7 @@ class DatabaseSeeder extends Seeder
 
         if (app()->isLocal()) {
             $this->seedDemoUsers();
+            $this->call(FakeVoterSeeder::class);
         }
     }
 

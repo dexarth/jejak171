@@ -18,7 +18,8 @@ beforeEach(function () {
     $this->pejabat = Workspace::factory()->create(['name' => 'Pejabat YB']);
     $this->parti = Workspace::factory()->create(['name' => 'Parti']);
 
-    $this->admin = User::factory()->withTwoFactor()->inWorkspace($this->pejabat, WorkspaceRole::Admin)->create();
+    // A fixed name: the members list is sorted by name, so a random one would make tests that read it flaky.
+    $this->admin = User::factory()->withTwoFactor()->inWorkspace($this->pejabat, WorkspaceRole::Admin)->create(['name' => 'Admin Contoh']);
 });
 
 function memberOf(Workspace $workspace, WorkspaceRole $role, array $attributes = []): Membership

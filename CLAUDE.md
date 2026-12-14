@@ -4,7 +4,7 @@ Voter data management system for Parlimen P.171 Sepanggar, Sabah. It covers vote
 
 Framework rules (Laravel, Inertia, Pest, Pint, Wayfinder, Boost tools) live in `AGENTS.md`, which Laravel Boost generates. This file holds the project-specific context. Note: now that `CLAUDE.md` exists, `php artisan boost:update` (run on every `composer update`) appends its `<laravel-boost-guidelines>` block to the end of this file. After that happens, `AGENTS.md` is a stale copy and can be deleted. Do not hand-edit inside that block.
 
-**Status (2026-12-14):** Phase 1 parts 1 and 2 are built. Part 1 (committed): DUNs, polling districts, workspaces, memberships with roles, audited workspace switch, `audit_logs`, workspace scoping. Part 2: locked-down login (no registration or self-delete, admin invites, mandatory 2FA for Admin and Officer, deactivated accounts signed out), the Pengguna page for Pentadbir, the sidebar workspace switcher, and the auth and settings screens in Bahasa Melayu. The table design is in `database/data-model.md`. Still to build: voters with encrypted IC and 100 fake rows (part 3), then programs, check-in, aid, dashboard. A user who needs a second workspace cannot be added from the UI yet, because inviting refuses an email that already has an account.
+**Status (2026-12-14):** Phase 1 parts 1 and 2 are built. Part 1 (committed): DUNs, polling districts, workspaces, memberships with roles, audited workspace switch, `audit_logs`, workspace scoping. Part 2: locked-down login (no registration or self-delete, admin invites, mandatory 2FA for Admin and Officer, deactivated accounts signed out), the Pengguna page for Pentadbir, the sidebar workspace switcher, and the auth and settings screens in Bahasa Melayu. The table design is in `database/data-model.md`. Part 3: the `voters` table (the shared roll, read-only), IC handling and 100 fake voters. Still to build: the profile overlay, programs, check-in, aid, dashboard, and the roll importer (waits for the dump's table structure). A user who needs a second workspace cannot be added from the UI yet, because inviting refuses an email that already has an account.
 
 ## Stack: the installed project replaces spec §3 (confirmed 2026-12-14)
 
@@ -69,6 +69,12 @@ Reference figures: 119,503 SPR-registered voters (official) and ~130,000 (MP off
   - `ic_encrypted` uses Laravel's encrypted cast (AES-256, tied to `APP_KEY`, so rotate via `APP_PREVIOUS_KEYS`).
   - `ic_hash` is **HMAC-SHA256 with a dedicated secret kept outside the DB and separate from `APP_KEY`**, under a unique index. All lookups go by hash. A plain or salted SHA-256 is brute-forceable because the MyKad keyspace is small.
 - Never log, dump, flash or put a plaintext IC in Inertia props. Mask server-side for display: `******-**-0042` (last 4 digits only).
+- **How the IC rules are built (use these, don't redo them):**
+  - `App\Support\IcNumber` is the only way to handle an IC in code: `tryFrom()` normalises and validates 12 digits, `hash()` is the keyed lookup hash, `masked()` is the display form, `age()` is computed from YYMMDD. It has no `__toString` and hides its digits from `print_r`/JSON on purpose. `value()` returns the digits and is only for the encrypted column.
+  - `Voter` takes the IC through its virtual `ic` attribute (any format) and fills `ic_encrypted` and `ic_hash` together. Both are `#[Hidden]`. Look people up with `Voter::findByIc($raw)`, display with `maskedIc()`. Never `where('ic_encrypted', ...)` and never query by a plain IC.
+  - The hash key is `IC_HASH_KEY` in `.env` (`config('jejak.ic_hash_key')`), at least 32 characters and different from `APP_KEY`. It is not in git. **If it is lost, every IC lookup fails.** Keep a copy in the password manager, and set it before the first production import. `phpunit.xml` sets a test-only key.
+  - Fake ICs have place-of-birth digits `00` (7th and 8th), a code MyKad never uses, so a fake can never be a real person. `VoterFactory::fakeIc($i)` is unique per index up to 25,000 × 5,000 voters.
+  - `voters` has no `workspace_id` and no `WorkspaceScope`. It is shared on purpose. Everything a workspace adds goes in its own overlay table.
 - **Bangsa** is a voluntary declaration. It defaults to `Tidak dinyatakan` and is never inferred.
 - Attendance requires the privacy notice confirmation (`Notis privasi telah disampaikan`).
 - **Voter status never gates aid eligibility.** Temporary participants get aid too.
@@ -87,6 +93,7 @@ Reference figures: 119,503 SPR-registered voters (official) and ~130,000 (MP off
 ## Getting started (new programmer)
 
 1. Clone the repo, then `cp .env.example .env`. In `.env`, set `DB_CONNECTION=mysql`, uncomment the `DB_*` lines and choose `DB_PASSWORD` and `DB_ROOT_PASSWORD`. Never commit `.env`.
+   Also set `IC_HASH_KEY` (see `.env.example` for the one-line generator). Without it, anything that touches an IC fails with a clear error.
 2. `docker compose up -d --wait` starts the local MySQL (needs Docker Desktop).
 3. `composer setup` installs dependencies, generates the app key, migrates and builds assets.
 4. `php artisan boost:update` regenerates the Claude skills in `.claude/` (not committed) from `boost.json`. `.mcp.json` gives Claude the Boost tools (database schema and queries, docs search, logs).
@@ -96,7 +103,8 @@ The PHP in use is 8.5 with the `intl` extension missing from Herd Lite. Install 
 
 ## Commands
 
-- `php artisan db:seed`: workspaces, the 3 DUNs and the known PDM. In the `local` environment it also creates demo users `admin`, `pegawai`, `kaunter`, `pemerhati` and `dua-ruang` (`@jejak171.test`, password `password`)
+- `FAKE_VOTER_COUNT=130000 php artisan db:seed --class=FakeVoterSeeder`: fake voters for a scale test (default 100, safe to rerun, tops up only, refuses production). Placeholder districts are named "Daerah Contoh" with sequence 91 or 92. Remove them when the official list of 26 PDMs is loaded
+- `php artisan db:seed`: workspaces, the 3 DUNs and the known PDM. In the `local` environment it also creates 100 fake voters and demo users `admin`, `pegawai`, `kaunter`, `pemerhati` and `dua-ruang` (`@jejak171.test`, password `password`)
 - `docker compose up -d --wait`: start the local MySQL (container `jejak17-mysql`) first. Its credentials are set in `docker-compose.yml`, and the `DB_*` values in `.env` must match them. `docker compose down -v` deletes all local data
 - `composer run dev`: runs all dev processes (`php artisan dev`)
 - `php artisan test --compact [path|--filter=name]`: run the narrowest tests that cover a change
