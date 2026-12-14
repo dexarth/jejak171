@@ -6,15 +6,15 @@ import { edit as editAppearance } from '@/routes/appearance';
 export default function Appearance() {
     return (
         <>
-            <Head title="Appearance settings" />
+            <Head title="Tetapan paparan" />
 
-            <h1 className="sr-only">Appearance settings</h1>
+            <h1 className="sr-only">Tetapan paparan</h1>
 
             <div className="space-y-6">
                 <Heading
                     variant="small"
-                    title="Appearance settings"
-                    description="Update the appearance settings for your account"
+                    title="Tetapan paparan"
+                    description="Kemas kini tetapan paparan untuk akaun anda"
                 />
                 <AppearanceTabs />
             </div>
@@ -25,7 +25,7 @@ export default function Appearance() {
 Appearance.layout = {
     breadcrumbs: [
         {
-            title: 'Appearance settings',
+            title: 'Tetapan paparan',
             href: editAppearance(),
         },
     ],

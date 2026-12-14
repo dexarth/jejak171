@@ -38,6 +38,7 @@ it('never shows the other workspace rows, whichever workspace is active', functi
 
 it('follows the user when they switch workspace', function () {
     $user = User::factory()
+        ->withTwoFactor()
         ->inWorkspace($this->pejabat, WorkspaceRole::Admin)
         ->inWorkspace($this->parti, WorkspaceRole::Officer, active: false)
         ->create();

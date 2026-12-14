@@ -110,6 +110,19 @@ class User extends Authenticatable implements MustVerifyEmail, PasskeyUser
         return $this->checkedWorkspaceValid ? $active : null;
     }
 
+    /**
+     * Whether the user holds a role (in any workspace) that requires two-factor authentication.
+     */
+    public function mustUseTwoFactor(): bool
+    {
+        $roles = array_values(array_map(
+            fn (WorkspaceRole $role) => $role->value,
+            array_filter(WorkspaceRole::cases(), fn (WorkspaceRole $role) => $role->requiresTwoFactor()),
+        ));
+
+        return $this->memberships()->whereIn('role', $roles)->exists();
+    }
+
     public function currentRole(): ?WorkspaceRole
     {
         $id = $this->currentWorkspaceId();

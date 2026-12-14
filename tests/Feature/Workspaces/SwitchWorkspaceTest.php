@@ -5,13 +5,16 @@ use App\Enums\WorkspaceRole;
 use App\Models\AuditLog;
 use App\Models\User;
 use App\Models\Workspace;
+use Illuminate\Support\Facades\Gate;
 use Inertia\Testing\AssertableInertia as Assert;
 
 beforeEach(function () {
     $this->pejabat = Workspace::factory()->create(['key' => 'pejabat_yb', 'name' => 'Pejabat YB']);
     $this->parti = Workspace::factory()->create(['key' => 'parti', 'name' => 'Parti']);
 
+    // Admin and Officer must have two-factor authentication to reach any page.
     $this->both = User::factory()
+        ->withTwoFactor()
         ->inWorkspace($this->pejabat, WorkspaceRole::Admin)
         ->inWorkspace($this->parti, WorkspaceRole::Officer, active: false)
         ->create();
@@ -44,7 +47,7 @@ it('writes no audit row when switching to the workspace already active', functio
 });
 
 it('forbids switching to a workspace the user does not belong to', function () {
-    $onlyPejabat = User::factory()->inWorkspace($this->pejabat)->create();
+    $onlyPejabat = User::factory()->withTwoFactor()->inWorkspace($this->pejabat)->create();
 
     $this->actingAs($onlyPejabat)
         ->post(route('workspaces.switch', $this->parti))
@@ -54,15 +57,24 @@ it('forbids switching to a workspace the user does not belong to', function () {
         ->and(AuditLog::withoutGlobalScopes()->count())->toBe(0);
 });
 
-it('forbids a deactivated account from switching', function () {
-    $user = User::factory()->deactivated()
+it('signs out a deactivated account instead of switching', function () {
+    $user = User::factory()->deactivated()->withTwoFactor()
         ->inWorkspace($this->pejabat)
         ->inWorkspace($this->parti, active: false)
         ->create();
 
     $this->actingAs($user)
         ->post(route('workspaces.switch', $this->parti))
-        ->assertForbidden();
+        ->assertRedirect(route('login'));
+
+    $this->assertGuest();
+    expect($user->fresh()->active_workspace_id)->toBe($this->pejabat->id);
+});
+
+it('denies the switch policy to a deactivated account', function () {
+    $user = User::factory()->deactivated()->inWorkspace($this->pejabat)->create();
+
+    expect(Gate::forUser($user)->allows('switch', $this->pejabat))->toBeFalse();
 });
 
 it('sends a guest to the login page', function () {

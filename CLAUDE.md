@@ -4,7 +4,7 @@ Voter data management system for Parlimen P.171 Sepanggar, Sabah. It covers vote
 
 Framework rules (Laravel, Inertia, Pest, Pint, Wayfinder, Boost tools) live in `AGENTS.md`, which Laravel Boost generates. This file holds the project-specific context. Note: now that `CLAUDE.md` exists, `php artisan boost:update` (run on every `composer update`) appends its `<laravel-boost-guidelines>` block to the end of this file. After that happens, `AGENTS.md` is a stale copy and can be deleted. Do not hand-edit inside that block.
 
-**Status (2026-12-14):** Phase 1 part 1 built (not yet committed): DUNs, polling districts, workspaces, memberships with roles, audited workspace switch, `audit_logs`, workspace scoping. The table design is in `database/data-model.md`. Still to build: locked-down login (part 2: remove registration and self-delete, invites, mandatory 2FA), voters with encrypted IC and 100 fake rows (part 3), then programs, check-in, aid, dashboard. The workspace switcher UI is not built yet, but the backend route and shared props exist.
+**Status (2026-12-14):** Phase 1 parts 1 and 2 are built. Part 1 (committed): DUNs, polling districts, workspaces, memberships with roles, audited workspace switch, `audit_logs`, workspace scoping. Part 2: locked-down login (no registration or self-delete, admin invites, mandatory 2FA for Admin and Officer, deactivated accounts signed out), the Pengguna page for Pentadbir, the sidebar workspace switcher, and the auth and settings screens in Bahasa Melayu. The table design is in `database/data-model.md`. Still to build: voters with encrypted IC and 100 fake rows (part 3), then programs, check-in, aid, dashboard. A user who needs a second workspace cannot be added from the UI yet, because inviting refuses an email that already has an account.
 
 ## Stack: the installed project replaces spec §3 (confirmed 2026-12-14)
 
@@ -46,6 +46,12 @@ Reference figures: 119,503 SPR-registered voters (official) and ~130,000 (MP off
   - Use `User::currentWorkspaceId()` and `currentRole()`, never `active_workspace_id` directly. The first checks membership.
   - Switch workspace only through `App\Actions\Workspaces\SwitchWorkspace` (policy `WorkspacePolicy::switch`), which writes the audit row. Write other audit rows with `AuditLog::record()`. The table is append-only, so updates and deletes throw.
   - `tests/Feature/Workspaces/WorkspaceIsolationTest.php` shows the leakage tests to copy for each new scoped model.
+- **Access rules (decision 3, built):**
+  - Every page of the app goes in the route group in `routes/web.php` that carries `two-factor.required`. That middleware sends Admin and Officer (in any of their workspaces) to the security settings until 2FA is confirmed (`WorkspaceRole::requiresTwoFactor()`). Do not put it on the security settings or Fortify's 2FA routes, or users could never turn 2FA on. In tests, give Admin and Officer users `->withTwoFactor()`.
+  - `EnsureAccountIsActive` (web middleware) signs out a deactivated account on its next request, for every login method. Accounts are deactivated, never deleted.
+  - Users are only created by an Admin on `/workspace/users` (`InviteUser`). The account gets a random password nobody knows, and the email links to the normal password-reset page, so the invitee sets their own password, which also marks the email verified. The link lives 24 hours (`auth.passwords.users.expire`), and "Hantar semula" sends a fresh one. In local dev, mail goes to `storage/logs/laravel.log`.
+  - Pentadbir actions (`manageUsers` in `WorkspacePolicy`) cover only the workspace the Admin is currently working in. Role changes and removals refuse to leave a workspace without an Admin, and an Admin cannot change or remove themselves.
+  - Formatter: Boost writes `AGENTS.md`, `CLAUDE.md`, `.mcp.json` and `boost.json`, so `vite.config.ts` excludes them from `npm run check`.
   - A user can have a different role in each workspace: `User::roleIn($workspace)`. The Pentadbir, Pegawai, Petugas Kaunter and Pemerhati labels come from `WorkspaceRole::label()`.
 - A user can belong to both workspaces but works in one active workspace at a time. Switching is explicit and audited, and there is never a combined view.
 

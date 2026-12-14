@@ -11,4 +11,8 @@ enum AuditAction: string
     case ProfileUpdated = 'profile.updated';
     case AidConfirmed = 'aid.confirmed';
     case WorkspaceSwitched = 'workspace.switched';
+    case UserInvited = 'user.invited';
+    case InvitationResent = 'user.invitation_resent';
+    case UserRoleChanged = 'user.role_changed';
+    case UserRemoved = 'user.removed';
 }

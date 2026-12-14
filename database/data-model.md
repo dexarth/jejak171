@@ -229,16 +229,16 @@ Both are queries over `attendances` and `aid_handoffs`:
 
 ## 4. Indexes for ~130k roll rows
 
-| Table | Index | For |
-|---|---|---|
-| `voters` | unique `ic_hash` | IC lookup at the counter |
-| `voters` | `polling_district_id` | dashboard grouping, PDM filters |
-| `voters` | `name` (prefix or fulltext) | name search in Profil Pengundi |
-| `attendances` | (`workspace_id`, `program_id`) | attendance per program |
-| `attendances` | (`workspace_id`, `voter_id`) | Sejarah Individu |
-| `aid_handoffs` | (`workspace_id`, `status`, `voter_id`) | dashboard and history |
-| `programs` | (`workspace_id`, `status`, `held_on`) | program lists and open registration |
-| `audit_logs` | (`workspace_id`, `created_at`), (`subject_type`, `subject_id`) | audit log views |
+| Table          | Index                                                          | For                                 |
+| -------------- | -------------------------------------------------------------- | ----------------------------------- |
+| `voters`       | unique `ic_hash`                                               | IC lookup at the counter            |
+| `voters`       | `polling_district_id`                                          | dashboard grouping, PDM filters     |
+| `voters`       | `name` (prefix or fulltext)                                    | name search in Profil Pengundi      |
+| `attendances`  | (`workspace_id`, `program_id`)                                 | attendance per program              |
+| `attendances`  | (`workspace_id`, `voter_id`)                                   | Sejarah Individu                    |
+| `aid_handoffs` | (`workspace_id`, `status`, `voter_id`)                         | dashboard and history               |
+| `programs`     | (`workspace_id`, `status`, `held_on`)                          | program lists and open registration |
+| `audit_logs`   | (`workspace_id`, `created_at`), (`subject_type`, `subject_id`) | audit log views                     |
 
 ## 5. Decisions (agreed 2026-12-14)
 
