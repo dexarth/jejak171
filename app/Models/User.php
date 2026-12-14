@@ -2,11 +2,15 @@
 
 namespace App\Models;
 
+use App\Enums\WorkspaceRole;
 use Database\Factories\UserFactory;
 use Illuminate\Contracts\Auth\MustVerifyEmail;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Hidden;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\BelongsToMany;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 use Illuminate\Support\Carbon;
@@ -24,6 +28,8 @@ use Laravel\Fortify\TwoFactorAuthenticatable;
  * @property string|null $two_factor_recovery_codes
  * @property Carbon|null $two_factor_confirmed_at
  * @property string|null $remember_token
+ * @property int|null $active_workspace_id
+ * @property Carbon|null $deactivated_at
  * @property Carbon|null $created_at
  * @property Carbon|null $updated_at
  */
@@ -33,6 +39,83 @@ class User extends Authenticatable implements MustVerifyEmail, PasskeyUser
 {
     /** @use HasFactory<UserFactory> */
     use HasFactory, Notifiable, PasskeyAuthenticatable, TwoFactorAuthenticatable;
+
+    /** The active workspace id that currentWorkspaceId() last checked, and whether it passed. */
+    private ?int $checkedWorkspaceId = null;
+
+    private bool $checkedWorkspaceValid = false;
+
+    /**
+     * @return HasMany<Membership, $this>
+     */
+    public function memberships(): HasMany
+    {
+        return $this->hasMany(Membership::class);
+    }
+
+    /**
+     * @return BelongsToMany<Workspace, $this, Membership>
+     */
+    public function workspaces(): BelongsToMany
+    {
+        return $this->belongsToMany(Workspace::class, 'workspace_user')
+            ->using(Membership::class)
+            ->withPivot(['role', 'invited_by', 'created_at']);
+    }
+
+    /**
+     * @return BelongsTo<Workspace, $this>
+     */
+    public function activeWorkspace(): BelongsTo
+    {
+        return $this->belongsTo(Workspace::class, 'active_workspace_id');
+    }
+
+    public function isMemberOf(Workspace|int $workspace): bool
+    {
+        return $this->memberships()
+            ->where('workspace_id', $workspace instanceof Workspace ? $workspace->id : $workspace)
+            ->exists();
+    }
+
+    public function roleIn(Workspace|int $workspace): ?WorkspaceRole
+    {
+        return $this->memberships()
+            ->where('workspace_id', $workspace instanceof Workspace ? $workspace->id : $workspace)
+            ->first()
+            ?->role;
+    }
+
+    /**
+     * The workspace this user is working in, or null when none is active, the account is
+     * deactivated, or the user is no longer a member of the workspace they last switched to.
+     * Every workspace-scoped query goes through this, so it never trusts active_workspace_id alone.
+     *
+     * The membership check is remembered on this instance, so a membership removed mid-request
+     * is only noticed on a fresh instance (the next request).
+     */
+    public function currentWorkspaceId(): ?int
+    {
+        $active = $this->active_workspace_id;
+
+        if ($active === null || $this->deactivated_at !== null) {
+            return null;
+        }
+
+        if ($this->checkedWorkspaceId !== $active) {
+            $this->checkedWorkspaceValid = $this->isMemberOf($active);
+            $this->checkedWorkspaceId = $active;
+        }
+
+        return $this->checkedWorkspaceValid ? $active : null;
+    }
+
+    public function currentRole(): ?WorkspaceRole
+    {
+        $id = $this->currentWorkspaceId();
+
+        return $id === null ? null : $this->roleIn($id);
+    }
 
     /**
      * Get the attributes that should be cast.
@@ -45,6 +128,7 @@ class User extends Authenticatable implements MustVerifyEmail, PasskeyUser
             'email_verified_at' => 'datetime',
             'password' => 'hashed',
             'two_factor_confirmed_at' => 'datetime',
+            'deactivated_at' => 'datetime',
         ];
     }
 }

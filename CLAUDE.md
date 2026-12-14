@@ -4,7 +4,7 @@ Voter data management system for Parlimen P.171 Sepanggar, Sabah. It covers vote
 
 Framework rules (Laravel, Inertia, Pest, Pint, Wayfinder, Boost tools) live in `AGENTS.md`, which Laravel Boost generates. This file holds the project-specific context. Note: now that `CLAUDE.md` exists, `php artisan boost:update` (run on every `composer update`) appends its `<laravel-boost-guidelines>` block to the end of this file. After that happens, `AGENTS.md` is a stale copy and can be deleted. Do not hand-edit inside that block.
 
-**Status (2026-12-14):** fresh Laravel React starter kit. Auth and settings only, no domain code yet.
+**Status (2026-12-14):** Phase 1 part 1 built (not yet committed): DUNs, polling districts, workspaces, memberships with roles, audited workspace switch, `audit_logs`, workspace scoping. The table design is in `database/data-model.md`. Still to build: locked-down login (part 2: remove registration and self-delete, invites, mandatory 2FA), voters with encrypted IC and 100 fake rows (part 3), then programs, check-in, aid, dashboard. The workspace switcher UI is not built yet, but the backend route and shared props exist.
 
 ## Stack: the installed project replaces spec §3 (confirmed 2026-12-14)
 
@@ -41,6 +41,12 @@ Reference figures: 119,503 SPR-registered voters (official) and ~130,000 (MP off
 - Both workspaces read the same **master SPR electoral roll**, which is shared and read-only. Nobody edits roll rows. They only change when a new SPR roll is imported.
 - Everything operational is isolated by `workspace_id`: programs, attendance, aid handoffs, internal notes, temporary registrations, and **profile edits** (see Decisions §1).
 - Every operational query must be workspace-scoped. Cover cross-workspace leakage with tests.
+  - Put the `BelongsToWorkspace` trait (`app/Models/Concerns`) on every model with a `workspace_id`. It adds `WorkspaceScope`, which limits reads to the signed-in user's active workspace and sets `workspace_id` on create.
+  - The scope **fails closed**: no signed-in user, no active workspace, a deactivated account, or a workspace the user no longer belongs to all return no rows. Seeders and imports that must see everything use `withoutGlobalScope(WorkspaceScope::class)` on purpose.
+  - Use `User::currentWorkspaceId()` and `currentRole()`, never `active_workspace_id` directly. The first checks membership.
+  - Switch workspace only through `App\Actions\Workspaces\SwitchWorkspace` (policy `WorkspacePolicy::switch`), which writes the audit row. Write other audit rows with `AuditLog::record()`. The table is append-only, so updates and deletes throw.
+  - `tests/Feature/Workspaces/WorkspaceIsolationTest.php` shows the leakage tests to copy for each new scoped model.
+  - A user can have a different role in each workspace: `User::roleIn($workspace)`. The Pentadbir, Pegawai, Petugas Kaunter and Pemerhati labels come from `WorkspaceRole::label()`.
 - A user can belong to both workspaces but works in one active workspace at a time. Switching is explicit and audited, and there is never a combined view.
 
 ## Modules (spec workflows)
@@ -84,6 +90,7 @@ The PHP in use is 8.5 with the `intl` extension missing from Herd Lite. Install 
 
 ## Commands
 
+- `php artisan db:seed`: workspaces, the 3 DUNs and the known PDM. In the `local` environment it also creates demo users `admin`, `pegawai`, `kaunter`, `pemerhati` and `dua-ruang` (`@jejak171.test`, password `password`)
 - `docker compose up -d --wait`: start the local MySQL (container `jejak17-mysql`) first. Its credentials are set in `docker-compose.yml`, and the `DB_*` values in `.env` must match them. `docker compose down -v` deletes all local data
 - `composer run dev`: runs all dev processes (`php artisan dev`)
 - `php artisan test --compact [path|--filter=name]`: run the narrowest tests that cover a change

@@ -2,7 +2,10 @@
 
 namespace Database\Factories;
 
+use App\Enums\WorkspaceRole;
+use App\Models\Membership;
 use App\Models\User;
+use App\Models\Workspace;
 use Illuminate\Database\Eloquent\Factories\Factory;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Str;
@@ -43,6 +46,35 @@ class UserFactory extends Factory
     {
         return $this->state(fn (array $attributes) => [
             'email_verified_at' => null,
+        ]);
+    }
+
+    /**
+     * Make the user a member of a workspace with the given role. Call it twice for two workspaces.
+     * The first workspace becomes the active one unless $active is false.
+     */
+    public function inWorkspace(Workspace $workspace, WorkspaceRole $role = WorkspaceRole::Officer, bool $active = true): static
+    {
+        return $this->afterCreating(function (User $user) use ($workspace, $role, $active): void {
+            Membership::create([
+                'workspace_id' => $workspace->id,
+                'user_id' => $user->id,
+                'role' => $role,
+            ]);
+
+            if ($active && $user->active_workspace_id === null) {
+                $user->forceFill(['active_workspace_id' => $workspace->id])->save();
+            }
+        });
+    }
+
+    /**
+     * Indicate that the account is deactivated.
+     */
+    public function deactivated(): static
+    {
+        return $this->state(fn (array $attributes) => [
+            'deactivated_at' => now(),
         ]);
     }
 
