@@ -1,0 +1,127 @@
+# JEJAK171 — Sistem Pengurusan Data Pengundi Sepanggar (P.171)
+
+Voter data management system for Parlimen P.171 Sepanggar, Sabah. It covers voter profiling, community programs, counter check-in, aid distribution tracking and coverage analytics, used by two isolated workspaces: **Pejabat YB** (MP service centre) and **Parti** (party machinery).
+
+Framework rules (Laravel, Inertia, Pest, Pint, Wayfinder, Boost tools) live in `AGENTS.md`, which Laravel Boost generates. This file holds the project-specific context. Note: now that `CLAUDE.md` exists, `php artisan boost:update` (run on every `composer update`) appends its `<laravel-boost-guidelines>` block to the end of this file. After that happens, `AGENTS.md` is a stale copy and can be deleted. Do not hand-edit inside that block.
+
+**Status (2026-12-14):** fresh Laravel React starter kit. Auth and settings only, no domain code yet.
+
+## Stack: the installed project replaces spec §3 (confirmed 2026-12-14)
+
+The original spec describes a different architecture. The user confirmed that the installed stack is the one to build on. Do not reintroduce Sanctum, a separate SPA or the monorepo layout:
+
+| Spec said | Actually installed / use this |
+|---|---|
+| Laravel 11, PHP 8.3 | Laravel 13, PHP 8.5 (CI runs 8.5) |
+| Sanctum API + separate React 18 SPA | Inertia v3 + React 19 monolith, pages in `resources/js/pages` |
+| Monorepo `backend/` `frontend/` `data-geospatial/` | Single standard Laravel app, no new base folders without approval |
+| Auth via Sanctum tokens | Fortify session auth with 2FA and passkeys |
+| MySQL 8 + Redis | MySQL 8.0 in Docker locally (`docker-compose.yml`, database only, PHP runs on the host via Herd Lite), in-memory SQLite in tests, MySQL 8 + Redis in production. CI runs on SQLite, so `.env.example` keeps SQLite as its default |
+| Tailwind + shadcn/ui | Tailwind 4 + shadcn (`new-york`, `resources/js/components/ui`), lucide icons |
+
+Not installed yet:
+- Leaflet is the chosen map library. Install it when building the map module.
+- Still needs approval before adding: `spatie/laravel-activitylog` (audit trail), and Dexie + PWA tooling for the later offline phase.
+- No roles/permissions package. Use Laravel policies and gates.
+
+## Electoral geography
+
+P.171 Sepanggar → 3 DUN → 26 Daerah Mengundi (PDM). PDM codes follow `171/<DUN>/<seq>`, e.g. `171/17/03 Kampong Likas`.
+
+| DUN | PDMs |
+|---|---|
+| N.16 Karambunai | 7 |
+| N.17 Darau | 8 |
+| N.18 Inanam | 11 |
+
+Reference figures: 119,503 SPR-registered voters (official) and ~130,000 (MP office estimate). Size tables, indexes and imports for ~130k roll rows. Boundary source: ElectionData.MY / SPR Sabah GeoJSON.
+
+## Workspaces
+
+- Both workspaces read the same **master SPR electoral roll**, which is shared and read-only. Nobody edits roll rows. They only change when a new SPR roll is imported.
+- Everything operational is isolated by `workspace_id`: programs, attendance, aid handoffs, internal notes, temporary registrations, and **profile edits** (see Decisions §1).
+- Every operational query must be workspace-scoped. Cover cross-workspace leakage with tests.
+- A user can belong to both workspaces but works in one active workspace at a time. Switching is explicit and audited, and there is never a combined view.
+
+## Modules (spec workflows)
+
+1. **Profil Pengundi**: match by IC → check DUN/PDM → update profile. Shows Parlimen/DUN/PDM, Nama, masked No. IC, Jantina, Umur, Alamat, Bangsa (optional), Catatan. Editable: verified address, remarks and optional fields, stored in the workspace's profile overlay and never on the roll row. Age derives from the IC's YYMMDD, so compute it rather than storing it.
+2. **Pengurusan Program**: choose organiser → set date and time → location. Fields: Nama program, Penganjur (Pejabat YB / Parti), Tarikh, Masa mula & tamat, Lokasi, Jenis aktiviti (`Program dan agihan bantuan` | `Program sahaja` | `Agihan bantuan sahaja`). Actions: `Simpan draf` and `Buka pendaftaran`. Lifecycle is in Decisions §8.
+3. **Pendaftaran Peserta** (counter check-in, per program + counter, e.g. "Kaunter 01"): enter IC → `Semak rekod` → confirm match → record voluntary Bangsa + confirm privacy notice → `Rekod kehadiran`. **No match in P.171** → `Daftar peserta sementara` (temporary participant). They can still attend and receive aid, and are flagged for post-event verification.
+4. **Sejarah Individu**: per-participant timeline. KPI cards (programs attended, aid received, latest attendance) plus a table of Tarikh / Program / Kehadiran / Bantuan diserahkan. `Rekod serahan baharu` records a new aid handoff.
+5. **Dashboard Liputan**: KPIs for unique voters reached, unique aid recipients, total attendances and total aid deliveries. A map of P.171 shows the 3 colour-coded DUNs and 26 PDMs. A ranked bar chart shows unique voters by PDM.
+
+## Non-negotiable rules (PDPA, privacy, integrity)
+
+- **IC numbers:** normalise (strip dashes and spaces) and then store two values:
+  - `ic_encrypted` uses Laravel's encrypted cast (AES-256, tied to `APP_KEY`, so rotate via `APP_PREVIOUS_KEYS`).
+  - `ic_hash` is **HMAC-SHA256 with a dedicated secret kept outside the DB and separate from `APP_KEY`**, under a unique index. All lookups go by hash. A plain or salted SHA-256 is brute-forceable because the MyKad keyspace is small.
+- Never log, dump, flash or put a plaintext IC in Inertia props. Mask server-side for display: `******-**-0042` (last 4 digits only).
+- **Bangsa** is a voluntary declaration. It defaults to `Tidak dinyatakan` and is never inferred.
+- Attendance requires the privacy notice confirmation (`Notis privasi telah disampaikan`).
+- **Voter status never gates aid eligibility.** Temporary participants get aid too.
+- Aid counts only after a Pegawai or Pentadbir confirms the physical handoff. Record who confirmed it and when.
+- Audit trail for profile views, profile edits and aid confirmations.
+- No real voter data in seeders, factories, tests, fixtures, logs or commits. Use fake records ("Peserta Contoh A").
+- **Data residency is onshore in Malaysia.** Production runs on an Exabytes or Shinjiru KVM VPS (Ubuntu 24.04, Nginx, PHP-FPM 8.5, MySQL 8, Redis, Supervisor) behind Cloudflare, with encrypted nightly dumps off-site to R2 or AWS S3 Singapore. Do not propose Laravel Cloud or other offshore hosting, even though Boost ships a `deploying-to-cloud` skill.
+
+## Conventions
+
+- UI copy is in Bahasa Melayu and uses the spec's own terms (above). Code identifiers are in English.
+- App locale is `ms` (fallback `en`), faker locale `ms_MY`, timezone `Asia/Kuala_Lumpur`, app name `JEJAK171`. Backend messages live in `lang/ms/` (auth, passwords, pagination, validation). When adding a validation field, add its BM label to `attributes` in `lang/ms/validation.php`. The React pages from the starter kit still have English text and need translating as each screen is built.
+- Glossary: pengundi = voter · peserta = participant · peserta sementara = temporary participant · kehadiran = attendance · bantuan = aid · serahan = handoff · penganjur = organiser · kaunter = counter · daerah mengundi (PDM) = polling district · DUN = state seat · bangsa = ethnicity · catatan = remarks.
+- Wayfinder output in `resources/js/actions` and `resources/js/routes` is generated, so never hand-edit it.
+
+## Getting started (new programmer)
+
+1. Clone the repo, then `cp .env.example .env`. In `.env`, set `DB_CONNECTION=mysql`, uncomment the `DB_*` lines and choose `DB_PASSWORD` and `DB_ROOT_PASSWORD`. Never commit `.env`.
+2. `docker compose up -d --wait` starts the local MySQL (needs Docker Desktop).
+3. `composer setup` installs dependencies, generates the app key, migrates and builds assets.
+4. `php artisan boost:update` regenerates the Claude skills in `.claude/` (not committed) from `boost.json`. `.mcp.json` gives Claude the Boost tools (database schema and queries, docs search, logs).
+5. `composer run dev`, then open the app.
+
+The PHP in use is 8.5 with the `intl` extension missing from Herd Lite. Install a PHP build that has `intl` before building number and date formatting.
+
+## Commands
+
+- `docker compose up -d --wait`: start the local MySQL (container `jejak17-mysql`) first. Its credentials are set in `docker-compose.yml`, and the `DB_*` values in `.env` must match them. `docker compose down -v` deletes all local data
+- `composer run dev`: runs all dev processes (`php artisan dev`)
+- `php artisan test --compact [path|--filter=name]`: run the narrowest tests that cover a change
+- `vendor/bin/pint --dirty --format agent`: after any PHP change
+- `npm run types:check` and `npm run check`: TypeScript and lint/format (vite-plus)
+- `composer ci:check`: everything CI runs
+
+## Decisions (agreed with the user 2026-12-14)
+
+1. **Profile edits use a per-workspace overlay.**
+   - The roll row stays exactly as SPR supplied it.
+   - Each workspace has its own profile record per voter (unique on `workspace_id` + voter): verified address, remarks, declared Bangsa, who verified it and when.
+   - Display the workspace's overlay value where one exists, otherwise the roll value.
+   - Re-importing the roll must never touch overlays.
+2. **Roles are assigned per workspace membership** (pivot of user + workspace + role). Use a `WorkspaceRole` enum with BM labels in the UI:
+   - `Admin` (Pentadbir): everything in the workspace, plus managing users and viewing the audit log.
+   - `Officer` (Pegawai): programs, voter profiles, history, aid handoff confirmation, dashboard.
+   - `CounterStaff` (Petugas Kaunter): check-in only, for programs in `RegistrationOpen`: IC lookup, attendance, temporary participants. No browsing the roll and no history.
+   - `Viewer` (Pemerhati): dashboard aggregates only.
+   - A PDM-scoped coordinator role may come later for campaign mode. Only Officer and Admin confirm aid, unless the user later extends that to counter staff.
+3. **No self-service accounts.**
+   - Remove Fortify `registration()`. Admins create users and send an invite email, and the invitee sets their own password.
+   - 2FA is mandatory for Admin and Officer.
+   - Remove the starter kit's self-delete (`profile.destroy`). Admins deactivate accounts instead, so audit references stay intact.
+4. **Offline counter comes after online.**
+   - Build online check-in first.
+   - The later offline phase queues only what staff type in (IC, name, Bangsa, privacy confirmation) and clears it from the device after sync. Matching happens server-side on sync. The roll is never stored on devices.
+5. **Map:** no spatial columns. Use a static P.171 boundary GeoJSON (public data, committed under `database/data/`), joined to counts by PDM code and rendered with Leaflet.
+6. **Production PHP is 8.5**, matching dev and CI. PHP 8.5 features are allowed.
+7. **SPR roll import:**
+   - The roll (Daftar Pemilih, the official SPR list of registered voters) arrives as a **`.sql` database dump**.
+   - The user has seen it. It includes every field, address and race among them. Updates are infrequent, so the import is a manual Artisan command and needs no scheduling.
+   - An Artisan command imports from a file path.
+   - The roll file is never committed to git, never seeded, and never placed in `public/` or `storage/app/public`.
+   - The project was moved out of OneDrive on 2026-12-14. Keep it, the dump, and any database holding real roll data out of OneDrive and every other cloud-synced folder.
+   - The importer design waits on the dump's table structure (`CREATE TABLE` statements only, no rows).
+8. **Lifecycles:**
+   - Programs use a `ProgramStatus` enum: `Draft` (Draf) → `RegistrationOpen` (Pendaftaran dibuka) → `Completed` (Selesai), with `Cancelled` (Dibatalkan) possible from any earlier state. Check-in is allowed only in `RegistrationOpen`.
+   - An Officer reviews temporary participants after the event. If a later roll import contains their `ic_hash`, link them automatically. Otherwise they remain valid non-voter participants.
+
+**Still waiting on:** the `.sql` dump's table structure (decision 7), and whether the roll's race field is imported or ignored. The spec treats Bangsa as voluntary, defaulting to `Tidak dinyatakan`.

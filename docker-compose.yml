@@ -1,0 +1,29 @@
+# Local development database. Not used in production.
+# Credentials come from .env (DB_DATABASE, DB_USERNAME, DB_PASSWORD, DB_ROOT_PASSWORD), never from this file.
+services:
+  db:
+    image: mysql:8.4
+    container_name: jejak17-mysql
+    restart: unless-stopped
+    environment:
+      MYSQL_DATABASE: ${DB_DATABASE:?set DB_DATABASE in .env}
+      MYSQL_USER: ${DB_USERNAME:?set DB_USERNAME in .env}
+      MYSQL_PASSWORD: ${DB_PASSWORD:?set DB_PASSWORD in .env}
+      MYSQL_ROOT_PASSWORD: ${DB_ROOT_PASSWORD:?set DB_ROOT_PASSWORD in .env}
+    command:
+      - --character-set-server=utf8mb4
+      - --collation-server=utf8mb4_unicode_ci
+    ports:
+      # Reachable from this PC only, never from the network.
+      - "127.0.0.1:${DB_PORT:-3306}:3306"
+    volumes:
+      - jejak17-mysql-data:/var/lib/mysql
+    healthcheck:
+      # 127.0.0.1 (not localhost) so it only passes once the real server is up, not the temporary init server.
+      test: ["CMD-SHELL", "MYSQL_PWD=\"$$MYSQL_ROOT_PASSWORD\" mysqladmin ping -h 127.0.0.1 -uroot --silent"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+volumes:
+  jejak17-mysql-data:
