@@ -50,6 +50,12 @@ class DatabaseSeeder extends Seeder
                 ->create(['name' => $name, 'email' => "$handle@jejak171.test"]);
         }
 
+        // A super admin, above the workspaces: the SPR roll import only. It must set up two-factor on first login.
+        if (! User::where('email', 'superadmin@jejak171.test')->exists()) {
+            User::factory()->create(['name' => 'Super Admin Contoh', 'email' => 'superadmin@jejak171.test'])
+                ->forceFill(['is_super_admin' => true])->save();
+        }
+
         // One user who belongs to both workspaces, to try the workspace switch.
         if (! User::where('email', 'dua-ruang@jejak171.test')->exists()) {
             User::factory()

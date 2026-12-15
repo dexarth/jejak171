@@ -4,6 +4,7 @@ export type * from './checkin';
 export type * from './dashboard';
 export type * from './navigation';
 export type * from './program';
+export type * from './system';
 export type * from './ui';
 export type * from './voter';
 export type * from './workspace';

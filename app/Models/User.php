@@ -30,6 +30,7 @@ use Laravel\Fortify\TwoFactorAuthenticatable;
  * @property string|null $remember_token
  * @property int|null $active_workspace_id
  * @property Carbon|null $deactivated_at
+ * @property bool $is_super_admin
  * @property Carbon|null $created_at
  * @property Carbon|null $updated_at
  */
@@ -111,10 +112,24 @@ class User extends Authenticatable implements MustVerifyEmail, PasskeyUser
     }
 
     /**
+     * A super admin runs the shared SPR roll import and nothing else: it gives no access to any workspace's
+     * data. A deactivated account is never a super admin.
+     */
+    public function isSuperAdmin(): bool
+    {
+        return $this->is_super_admin && $this->deactivated_at === null;
+    }
+
+    /**
      * Whether the user holds a role (in any workspace) that requires two-factor authentication.
+     * A super admin always does.
      */
     public function mustUseTwoFactor(): bool
     {
+        if ($this->is_super_admin) {
+            return true;
+        }
+
         $roles = array_values(array_map(
             fn (WorkspaceRole $role) => $role->value,
             array_filter(WorkspaceRole::cases(), fn (WorkspaceRole $role) => $role->requiresTwoFactor()),
@@ -142,6 +157,7 @@ class User extends Authenticatable implements MustVerifyEmail, PasskeyUser
             'password' => 'hashed',
             'two_factor_confirmed_at' => 'datetime',
             'deactivated_at' => 'datetime',
+            'is_super_admin' => 'boolean',
         ];
     }
 }

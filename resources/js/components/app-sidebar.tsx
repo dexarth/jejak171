@@ -2,6 +2,7 @@ import { Link, usePage } from '@inertiajs/react';
 import {
     CalendarDays,
     ClipboardCheck,
+    Database,
     HandHelping,
     LayoutGrid,
     Search,
@@ -27,13 +28,14 @@ import { index as aid } from '@/routes/aid';
 import { index as aidTypes } from '@/routes/aid-types';
 import { index as checkIn } from '@/routes/checkin';
 import { index as participants } from '@/routes/participants';
+import { index as rollImports } from '@/routes/roll-imports';
 import { index as programs } from '@/routes/programs';
 import { index as voters } from '@/routes/voters';
 import { index as users } from '@/routes/workspace/users';
 import type { NavItem } from '@/types';
 
 export function AppSidebar() {
-    const { workspace } = usePage().props;
+    const { workspace, auth } = usePage().props;
 
     const mainNavItems: NavItem[] = [
         {
@@ -108,6 +110,15 @@ export function AppSidebar() {
                 icon: Users,
             },
         );
+    }
+
+    // The shared SPR roll belongs to no workspace, so only a super admin imports it.
+    if (auth.is_super_admin) {
+        mainNavItems.push({
+            title: 'Import Daftar Pemilih',
+            href: rollImports(),
+            icon: Database,
+        });
     }
 
     return (

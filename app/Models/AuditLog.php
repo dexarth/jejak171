@@ -18,7 +18,7 @@ use LogicException;
  *
  * @property int $id
  * @property int|null $workspace_id
- * @property int $user_id
+ * @property int|null $user_id
  * @property AuditAction $action
  * @property string|null $subject_type
  * @property int|null $subject_id
@@ -61,6 +61,24 @@ class AuditLog extends Model
             'subject_id' => $subject?->getKey(),
             'changes' => $changes === [] ? null : $changes,
             'ip_address' => request()->ip(),
+        ]);
+    }
+
+    /**
+     * Write an audit row for something done from the console, where nobody is signed in. The row has no user.
+     *
+     * @param  array<string, mixed>  $changes  Field names and values. Never a plain IC number.
+     */
+    public static function recordSystem(AuditAction $action, ?Model $subject = null, array $changes = []): self
+    {
+        return self::create([
+            'workspace_id' => null,
+            'user_id' => null,
+            'action' => $action,
+            'subject_type' => $subject?->getMorphClass(),
+            'subject_id' => $subject?->getKey(),
+            'changes' => $changes === [] ? null : $changes,
+            'ip_address' => null,
         ]);
     }
 

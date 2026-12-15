@@ -4,6 +4,7 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Support\Carbon;
 
 /**
@@ -22,6 +23,14 @@ use Illuminate\Support\Carbon;
 #[Fillable(['file_name', 'file_sha256', 'imported_by', 'status', 'rows_added', 'rows_updated', 'started_at', 'finished_at'])]
 class RollImport extends Model
 {
+    /**
+     * @return BelongsTo<User, $this>
+     */
+    public function importer(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'imported_by');
+    }
+
     /**
      * @return array<string, string>
      */

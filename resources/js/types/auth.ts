@@ -12,6 +12,8 @@ export type User = {
 
 export type Auth = {
     user: User;
+    /** Runs the SPR roll import. Sees no workspace data unless also a member of it. */
+    is_super_admin: boolean;
 };
 
 export type Passkey = {

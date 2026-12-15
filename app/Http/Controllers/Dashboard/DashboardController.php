@@ -24,6 +24,11 @@ class DashboardController extends Controller
             return to_route('checkin.index');
         }
 
+        // A super admin with no workspace has no coverage to look at: their work is the roll import.
+        if ($request->user()->currentRole() === null && $request->user()->isSuperAdmin()) {
+            return to_route('roll-imports.index');
+        }
+
         $programId = $request->integer('program_id') ?: null;
         $from = $request->validated('from');
         $to = $request->validated('to');

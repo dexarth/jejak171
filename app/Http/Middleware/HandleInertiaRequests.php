@@ -42,6 +42,7 @@ class HandleInertiaRequests extends Middleware
             'name' => config('app.name'),
             'auth' => [
                 'user' => $request->user(),
+                'is_super_admin' => $request->user()?->isSuperAdmin() === true,
             ],
             // The workspace the user is working in, and the ones they can switch to (for the switcher).
             'workspace' => fn () => $this->currentWorkspace($request),

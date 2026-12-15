@@ -50,6 +50,14 @@ class UserFactory extends Factory
     }
 
     /**
+     * A super admin: runs the SPR roll import and belongs to no workspace unless you add one. Needs two-factor like Admin.
+     */
+    public function superAdmin(): static
+    {
+        return $this->state(fn () => ['is_super_admin' => true])->withTwoFactor();
+    }
+
+    /**
      * Make the user a member of a workspace with the given role. Call it twice for two workspaces.
      * The first workspace becomes the active one unless $active is false.
      */

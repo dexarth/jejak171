@@ -9,6 +9,7 @@ use App\Http\Controllers\Programs\CounterController;
 use App\Http\Controllers\Programs\ProgramController;
 use App\Http\Controllers\Programs\ProgramStatusController;
 use App\Http\Controllers\SwitchWorkspaceController;
+use App\Http\Controllers\System\RollImportController;
 use App\Http\Controllers\Voters\ParticipantController;
 use App\Http\Controllers\Voters\PersonHistoryController;
 use App\Http\Controllers\Voters\VoterController;
@@ -23,6 +24,9 @@ Route::redirect('/', '/dashboard')->name('home');
 // turned on two-factor authentication to the security settings page.
 Route::middleware(['auth', 'verified', 'two-factor.required'])->group(function () {
     Route::get('dashboard', DashboardController::class)->name('dashboard');
+    // Sistem: for the super admin only. The SPR roll is shared, so no workspace Admin may import it.
+    Route::get('system/roll-imports', [RollImportController::class, 'index'])->name('roll-imports.index');
+
     Route::get('dashboard/boundaries/{layer}', BoundaryController::class)->whereIn('layer', ['duns', 'pdms'])->name('dashboard.boundaries');
 
     Route::post('workspaces/{workspace}/switch', SwitchWorkspaceController::class)->name('workspaces.switch');

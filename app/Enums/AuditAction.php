@@ -21,4 +21,6 @@ enum AuditAction: string
     case InvitationResent = 'user.invitation_resent';
     case UserRoleChanged = 'user.role_changed';
     case UserRemoved = 'user.removed';
+    case SuperAdminGranted = 'superadmin.granted';
+    case SuperAdminRevoked = 'superadmin.revoked';
 }
