@@ -1,5 +1,7 @@
 <?php
 
+use App\Http\Controllers\Programs\ProgramController;
+use App\Http\Controllers\Programs\ProgramStatusController;
 use App\Http\Controllers\SwitchWorkspaceController;
 use App\Http\Controllers\Voters\VoterController;
 use App\Http\Controllers\Voters\VoterProfileController;
@@ -22,6 +24,17 @@ Route::middleware(['auth', 'verified', 'two-factor.required'])->group(function (
         Route::post('search', [VoterController::class, 'search'])->middleware('throttle:60,1')->name('search');
         Route::get('{voter}', [VoterController::class, 'show'])->name('show');
         Route::patch('{voter}/profile', [VoterProfileController::class, 'update'])->name('profile.update');
+    });
+
+    // Pengurusan Program. A program of the other workspace is not found, because the model is workspace-scoped.
+    Route::prefix('programs')->name('programs.')->group(function () {
+        Route::get('/', [ProgramController::class, 'index'])->name('index');
+        Route::get('create', [ProgramController::class, 'create'])->name('create');
+        Route::post('/', [ProgramController::class, 'store'])->name('store');
+        Route::get('{program}', [ProgramController::class, 'show'])->name('show');
+        Route::get('{program}/edit', [ProgramController::class, 'edit'])->name('edit');
+        Route::patch('{program}', [ProgramController::class, 'update'])->name('update');
+        Route::post('{program}/status', ProgramStatusController::class)->name('status');
     });
 
     Route::prefix('workspace/users')->name('workspace.users.')->group(function () {

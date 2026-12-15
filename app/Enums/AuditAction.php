@@ -9,6 +9,7 @@ enum AuditAction: string
 {
     case ProfileViewed = 'profile.viewed';
     case ProfileUpdated = 'profile.updated';
+    case ProgramStatusChanged = 'program.status_changed';
     case AidConfirmed = 'aid.confirmed';
     case WorkspaceSwitched = 'workspace.switched';
     case UserInvited = 'user.invited';

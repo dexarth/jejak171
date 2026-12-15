@@ -70,146 +70,162 @@ export default function VoterShow({ voter, profile, bangsa_options }: Props) {
                     />
                 </div>
 
-                <section className="max-w-3xl space-y-4">
-                    <Heading
-                        variant="small"
-                        title="Maklumat daftar pemilih"
-                        description="Daripada daftar SPR. Tidak boleh diubah."
-                    />
+                {/* Side by side on wide screens, stacked on narrow ones. */}
+                <div className="grid items-start gap-8 lg:grid-cols-2">
+                    <section className="space-y-4">
+                        <Heading
+                            variant="small"
+                            title="Maklumat daftar pemilih"
+                            description="Daripada daftar SPR. Tidak boleh diubah."
+                        />
 
-                    <dl
-                        className="space-y-3 rounded-lg border p-4"
-                        data-test="voter-details"
-                    >
-                        <Field label="Parlimen">{voter.parlimen}</Field>
-                        <Field label="DUN">
-                            {voter.dun.code} {voter.dun.name}
-                        </Field>
-                        <Field label="Daerah Mengundi">
-                            {voter.polling_district.code}{' '}
-                            {voter.polling_district.name}
-                        </Field>
-                        <Field label="Nama">{voter.name}</Field>
-                        <Field label="No. IC">{voter.masked_ic}</Field>
-                        <Field label="Jantina">{voter.gender ?? '-'}</Field>
-                        <Field label="Umur">
-                            {voter.age !== null ? `${voter.age} tahun` : '-'}
-                        </Field>
-                        <Field label="Alamat (daftar SPR)">
-                            {voter.roll_address ?? '-'}
-                        </Field>
-                    </dl>
-                </section>
+                        <dl
+                            className="space-y-3 rounded-lg border p-4"
+                            data-test="voter-details"
+                        >
+                            <Field label="Parlimen">{voter.parlimen}</Field>
+                            <Field label="DUN">
+                                {voter.dun.code} {voter.dun.name}
+                            </Field>
+                            <Field label="Daerah Mengundi">
+                                {voter.polling_district.code}{' '}
+                                {voter.polling_district.name}
+                            </Field>
+                            <Field label="Nama">{voter.name}</Field>
+                            <Field label="No. IC">{voter.masked_ic}</Field>
+                            <Field label="Jantina">{voter.gender ?? '-'}</Field>
+                            <Field label="Umur">
+                                {voter.age !== null
+                                    ? `${voter.age} tahun`
+                                    : '-'}
+                            </Field>
+                            <Field label="Alamat (daftar SPR)">
+                                {voter.roll_address ?? '-'}
+                            </Field>
+                        </dl>
+                    </section>
 
-                <section className="max-w-3xl space-y-4">
-                    <Heading
-                        variant="small"
-                        title="Profil ruang kerja"
-                        description="Alamat disahkan, bangsa dan catatan disimpan berasingan daripada daftar SPR."
-                    />
+                    <section className="space-y-4">
+                        <Heading
+                            variant="small"
+                            title="Profil ruang kerja"
+                            description="Alamat disahkan, bangsa dan catatan disimpan berasingan daripada daftar SPR."
+                        />
 
-                    <Form
-                        {...update.form(voter.id)}
-                        options={{ preserveScroll: true }}
-                        className="space-y-5 rounded-lg border p-4"
-                        data-test="voter-profile-form"
-                    >
-                        {({ processing, errors }) => (
-                            <>
-                                <div className="grid gap-2">
-                                    <Label htmlFor="verified_address">
-                                        Alamat disahkan
-                                    </Label>
-                                    <Input
-                                        id="verified_address"
-                                        name="verified_address"
-                                        defaultValue={
-                                            profile.verified_address ?? ''
-                                        }
-                                        maxLength={500}
-                                        autoComplete="off"
-                                        placeholder={
-                                            voter.roll_address ??
-                                            'Alamat yang telah disahkan'
-                                        }
-                                    />
-                                    <p className="text-xs text-muted-foreground">
-                                        {addressIsVerified
-                                            ? 'Alamat ini menggantikan alamat daftar SPR. Kosongkan untuk kembali kepada alamat SPR.'
-                                            : 'Kosong: alamat daftar SPR digunakan.'}
-                                    </p>
-                                    <InputError
-                                        message={errors.verified_address}
-                                    />
-                                </div>
-
-                                <div className="grid gap-2">
-                                    <Label htmlFor="bangsa">Bangsa</Label>
-                                    <input
-                                        type="hidden"
-                                        name="bangsa"
-                                        value={bangsa}
-                                    />
-                                    <Select
-                                        value={bangsa}
-                                        onValueChange={setBangsa}
-                                    >
-                                        <SelectTrigger
-                                            id="bangsa"
-                                            className="w-full sm:w-72"
-                                        >
-                                            <SelectValue />
-                                        </SelectTrigger>
-                                        <SelectContent>
-                                            {bangsa_options.map((option) => (
-                                                <SelectItem
-                                                    key={option.value}
-                                                    value={option.value}
-                                                >
-                                                    {option.label}
-                                                </SelectItem>
-                                            ))}
-                                        </SelectContent>
-                                    </Select>
-                                    <p className="text-xs text-muted-foreground">
-                                        Pengisytiharan sukarela oleh individu.
-                                        Jangan meneka daripada nama atau IC.
-                                    </p>
-                                    <InputError message={errors.bangsa} />
-                                </div>
-
-                                <div className="grid gap-2">
-                                    <Label htmlFor="remarks">Catatan</Label>
-                                    <Textarea
-                                        id="remarks"
-                                        name="remarks"
-                                        defaultValue={profile.remarks ?? ''}
-                                        maxLength={2000}
-                                        rows={4}
-                                    />
-                                    <InputError message={errors.remarks} />
-                                </div>
-
-                                <div className="flex flex-wrap items-center gap-4">
-                                    <Button type="submit" disabled={processing}>
-                                        {processing ? <Spinner /> : <Save />}
-                                        Simpan profil
-                                    </Button>
-
-                                    {profile.verified_at && (
+                        <Form
+                            {...update.form(voter.id)}
+                            options={{ preserveScroll: true }}
+                            className="space-y-5 rounded-lg border p-4"
+                            data-test="voter-profile-form"
+                        >
+                            {({ processing, errors }) => (
+                                <>
+                                    <div className="grid gap-2">
+                                        <Label htmlFor="verified_address">
+                                            Alamat disahkan
+                                        </Label>
+                                        <Input
+                                            id="verified_address"
+                                            name="verified_address"
+                                            defaultValue={
+                                                profile.verified_address ?? ''
+                                            }
+                                            maxLength={500}
+                                            autoComplete="off"
+                                            placeholder={
+                                                voter.roll_address ??
+                                                'Alamat yang telah disahkan'
+                                            }
+                                        />
                                         <p className="text-xs text-muted-foreground">
-                                            Dikemas kini oleh{' '}
-                                            {profile.verified_by ?? '-'} pada{' '}
-                                            {formatDateTime(
-                                                profile.verified_at,
-                                            )}
+                                            {addressIsVerified
+                                                ? 'Alamat ini menggantikan alamat daftar SPR. Kosongkan untuk kembali kepada alamat SPR.'
+                                                : 'Kosong: alamat daftar SPR digunakan.'}
                                         </p>
-                                    )}
-                                </div>
-                            </>
-                        )}
-                    </Form>
-                </section>
+                                        <InputError
+                                            message={errors.verified_address}
+                                        />
+                                    </div>
+
+                                    <div className="grid gap-2">
+                                        <Label htmlFor="bangsa">Bangsa</Label>
+                                        <input
+                                            type="hidden"
+                                            name="bangsa"
+                                            value={bangsa}
+                                        />
+                                        <Select
+                                            value={bangsa}
+                                            onValueChange={setBangsa}
+                                        >
+                                            <SelectTrigger
+                                                id="bangsa"
+                                                className="w-full sm:w-72"
+                                            >
+                                                <SelectValue />
+                                            </SelectTrigger>
+                                            <SelectContent>
+                                                {bangsa_options.map(
+                                                    (option) => (
+                                                        <SelectItem
+                                                            key={option.value}
+                                                            value={option.value}
+                                                        >
+                                                            {option.label}
+                                                        </SelectItem>
+                                                    ),
+                                                )}
+                                            </SelectContent>
+                                        </Select>
+                                        <p className="text-xs text-muted-foreground">
+                                            Pengisytiharan sukarela oleh
+                                            individu. Jangan meneka daripada
+                                            nama atau IC.
+                                        </p>
+                                        <InputError message={errors.bangsa} />
+                                    </div>
+
+                                    <div className="grid gap-2">
+                                        <Label htmlFor="remarks">Catatan</Label>
+                                        <Textarea
+                                            id="remarks"
+                                            name="remarks"
+                                            defaultValue={profile.remarks ?? ''}
+                                            maxLength={2000}
+                                            rows={4}
+                                        />
+                                        <InputError message={errors.remarks} />
+                                    </div>
+
+                                    <div className="flex flex-wrap items-center gap-4">
+                                        <Button
+                                            type="submit"
+                                            disabled={processing}
+                                        >
+                                            {processing ? (
+                                                <Spinner />
+                                            ) : (
+                                                <Save />
+                                            )}
+                                            Simpan profil
+                                        </Button>
+
+                                        {profile.verified_at && (
+                                            <p className="text-xs text-muted-foreground">
+                                                Dikemas kini oleh{' '}
+                                                {profile.verified_by ?? '-'}{' '}
+                                                pada{' '}
+                                                {formatDateTime(
+                                                    profile.verified_at,
+                                                )}
+                                            </p>
+                                        )}
+                                    </div>
+                                </>
+                            )}
+                        </Form>
+                    </section>
+                </div>
             </div>
         </>
     );

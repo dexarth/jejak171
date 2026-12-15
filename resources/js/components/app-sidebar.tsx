@@ -1,5 +1,5 @@
 import { Link, usePage } from '@inertiajs/react';
-import { LayoutGrid, Search, Users } from 'lucide-react';
+import { CalendarDays, LayoutGrid, Search, Users } from 'lucide-react';
 import AppLogo from '@/components/app-logo';
 import { NavMain } from '@/components/nav-main';
 import { NavUser } from '@/components/nav-user';
@@ -14,6 +14,7 @@ import {
 } from '@/components/ui/sidebar';
 import { WorkspaceSwitcher } from '@/components/workspace-switcher';
 import { dashboard } from '@/routes';
+import { index as programs } from '@/routes/programs';
 import { index as voters } from '@/routes/voters';
 import { index as users } from '@/routes/workspace/users';
 import type { NavItem } from '@/types';
@@ -38,6 +39,18 @@ export function AppSidebar() {
             title: 'Profil Pengundi',
             href: voters(),
             icon: Search,
+        });
+    }
+
+    // Programs are managed by Pentadbir and Pegawai.
+    if (
+        workspace?.role.value === 'admin' ||
+        workspace?.role.value === 'officer'
+    ) {
+        mainNavItems.push({
+            title: 'Program',
+            href: programs(),
+            icon: CalendarDays,
         });
     }
 

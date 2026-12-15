@@ -38,6 +38,17 @@ enum WorkspaceRole: string
     }
 
     /**
+     * Who may create programs, edit them and move them through their stages.
+     */
+    public function canManagePrograms(): bool
+    {
+        return match ($this) {
+            self::Admin, self::Officer => true,
+            self::CounterStaff, self::Viewer => false,
+        };
+    }
+
+    /**
      * Admin and Officer can see voter profiles and confirm aid, so they must use two-factor authentication.
      */
     public function requiresTwoFactor(): bool
