@@ -13,6 +13,7 @@ use App\Models\User;
 use App\Models\Voter;
 use App\Models\VoterProfile;
 use Illuminate\Database\UniqueConstraintViolationException;
+use Illuminate\Support\Carbon;
 use Illuminate\Validation\ValidationException;
 
 class RecordAttendance
@@ -25,9 +26,12 @@ class RecordAttendance
      * participant row for a temporary participant. "Tidak dinyatakan" never overwrites an earlier
      * declaration, because leaving the box alone is not a statement.
      *
+     * $at is when the person really arrived, for an entry typed while the device was offline. It is null for
+     * an entry made online, which is recorded as "now".
+     *
      * @throws ValidationException when this person has already been recorded at this program
      */
-    public function __invoke(User $actor, Program $program, Counter $counter, Voter|TemporaryParticipant $subject, Bangsa $declared = Bangsa::NotStated): Attendance
+    public function __invoke(User $actor, Program $program, Counter $counter, Voter|TemporaryParticipant $subject, Bangsa $declared = Bangsa::NotStated, ?Carbon $at = null): Attendance
     {
         $isVoter = $subject instanceof Voter;
 
@@ -47,7 +51,7 @@ class RecordAttendance
                 'temporary_participant_id' => $isVoter ? null : $subject->id,
                 'privacy_notice_confirmed_at' => now(),
                 'recorded_by' => $actor->id,
-                'recorded_at' => now(),
+                'recorded_at' => $at ?? now(),
             ]);
         } catch (UniqueConstraintViolationException) {
             // Two counters recorded the same person at the same moment.
@@ -62,6 +66,7 @@ class RecordAttendance
             'program_id' => $program->id,
             'counter_id' => $counter->id,
             'subject' => $isVoter ? 'voter' : 'temporary_participant',
+            ...($at === null ? [] : ['via' => 'offline_sync']),
         ]);
 
         return $attendance;

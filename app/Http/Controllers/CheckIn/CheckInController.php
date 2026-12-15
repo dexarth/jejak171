@@ -5,6 +5,7 @@ namespace App\Http\Controllers\CheckIn;
 use App\Actions\Aid\RecordAidHandoff;
 use App\Actions\CheckIn\RecordAttendance;
 use App\Actions\CheckIn\RegisterTemporaryParticipant;
+use App\Actions\CheckIn\SyncOfflineEntry;
 use App\Enums\Bangsa;
 use App\Enums\ProgramStatus;
 use App\Http\Controllers\Controller;
@@ -12,6 +13,7 @@ use App\Http\Requests\CheckIn\LookupRequest;
 use App\Http\Requests\CheckIn\RecordAidRequest;
 use App\Http\Requests\CheckIn\RecordAttendanceRequest;
 use App\Http\Requests\CheckIn\RegisterTemporaryParticipantRequest;
+use App\Http\Requests\CheckIn\SyncOfflineRequest;
 use App\Models\AidHandoff;
 use App\Models\AidType;
 use App\Models\Attendance;
@@ -180,6 +182,25 @@ class CheckInController extends Controller
         });
 
         return $this->recorded($program, $counter, $attendance, $participant->name, $ic->masked(), 'temporary');
+    }
+
+    /**
+     * Entries typed at the counter while the device had no connection, sent in a batch once it is back. Each
+     * is matched against the roll here, on the server, and gets its own outcome so the device knows what to
+     * clear and what staff must look at.
+     */
+    public function sync(SyncOfflineRequest $request, Program $program, SyncOfflineEntry $syncOfflineEntry): JsonResponse
+    {
+        $results = [];
+
+        foreach ($request->validated('entries') as $entry) {
+            $results[] = ['client_id' => $entry['client_id'], ...$syncOfflineEntry($request->user(), $program, $entry)];
+        }
+
+        return response()->json([
+            'results' => $results,
+            'attendance_count' => Attendance::where('program_id', $program->id)->count(),
+        ]);
     }
 
     /**

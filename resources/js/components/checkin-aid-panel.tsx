@@ -15,6 +15,7 @@ import {
     SelectValue,
 } from '@/components/ui/select';
 import { Spinner } from '@/components/ui/spinner';
+import { isNetworkError } from '@/hooks/use-offline-queue';
 import { store as recordAid } from '@/routes/checkin/aid';
 import type { AidGiven, AidRecordedResult } from '@/types';
 
@@ -67,8 +68,13 @@ export function CheckInAidPanel({
                 quantity: '1',
             });
             onRecorded(answer.aid_given);
-        } catch {
-            // Shown under the fields from form.errors.
+        } catch (error) {
+            if (isNetworkError(error)) {
+                setMessage(
+                    'Tiada sambungan. Bantuan tidak boleh direkodkan luar talian. Cuba lagi apabila sambungan pulih.',
+                );
+            }
+            // Other errors are shown under the fields from form.errors.
         }
     };
 

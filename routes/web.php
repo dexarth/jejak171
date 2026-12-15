@@ -82,6 +82,7 @@ Route::middleware(['auth', 'verified', 'two-factor.required'])->group(function (
         Route::post('{program}/lookup', [CheckInController::class, 'lookup'])->middleware('throttle:40,1')->name('lookup');
         Route::post('{program}/attendances', [CheckInController::class, 'attend'])->middleware('throttle:60,1')->name('attendances.store');
         Route::post('{program}/temporary-participants', [CheckInController::class, 'registerTemporary'])->middleware('throttle:30,1')->name('temporary.store');
+        Route::post('{program}/sync', [CheckInController::class, 'sync'])->middleware('throttle:30,1')->name('sync');
         Route::post('{program}/aid', [CheckInController::class, 'aid'])->middleware('throttle:60,1')->name('aid.store');
     });
 

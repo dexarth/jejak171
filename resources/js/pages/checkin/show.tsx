@@ -1,6 +1,13 @@
-import { Head, Link, router, useHttp } from '@inertiajs/react';
-import { ArrowLeft, CheckCircle2, Search, UserPlus } from 'lucide-react';
-import { useRef, useState } from 'react';
+import { Head, Link, router, useHttp, usePage } from '@inertiajs/react';
+import {
+    ArrowLeft,
+    CheckCircle2,
+    Search,
+    UserPlus,
+    Wifi,
+    WifiOff,
+} from 'lucide-react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import type { FormEvent } from 'react';
 import { CheckInAidPanel } from '@/components/checkin-aid-panel';
 import type { AidPerson } from '@/components/checkin-aid-panel';
@@ -9,6 +16,8 @@ import InputError from '@/components/input-error';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
+import { OfflineEntryForm } from '@/components/offline-entry-form';
+import { OfflineQueuePanel } from '@/components/offline-queue-panel';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import {
@@ -19,9 +28,12 @@ import {
     SelectValue,
 } from '@/components/ui/select';
 import { Spinner } from '@/components/ui/spinner';
+import { isNetworkError, useOfflineQueue } from '@/hooks/use-offline-queue';
 import { index, lookup } from '@/routes/checkin';
 import { store as recordAttendance } from '@/routes/checkin/attendances';
 import { store as registerTemporary } from '@/routes/checkin/temporary';
+import type { OfflineEntry } from '@/lib/offline-queue';
+import { cacheCounterPage } from '@/lib/service-worker';
 import type {
     BangsaOption,
     CheckInAid,
@@ -67,6 +79,7 @@ export default function CheckInShow({
     recent,
     aid,
 }: Props) {
+    const { auth } = usePage().props;
     const storageKey = `jejak171.counter.${program.id}`;
 
     // The counter is chosen at the start of a session and remembered on this device for this program.
@@ -98,6 +111,22 @@ export default function CheckInShow({
     const [aidPerson, setAidPerson] = useState<AidPerson | null>(null);
     const icInput = useRef<HTMLInputElement>(null);
 
+    const onSynced = useCallback((attendanceCount: number) => {
+        setCount(attendanceCount);
+        router.reload({ only: ['recent', 'attendance_count'] });
+    }, []);
+
+    // Keep a copy of this page for a reload with no connection (production build only).
+    useEffect(() => {
+        void cacheCounterPage(window.location.pathname);
+    }, []);
+
+    const offline = useOfflineQueue({
+        programId: program.id,
+        userId: auth.user.id,
+        onSynced,
+    });
+
     const clearPerson = () => {
         form.setData({
             ...form.data,
@@ -126,8 +155,12 @@ export default function CheckInShow({
             setResult(
                 (await form.post(lookup.url(program.id))) as LookupResult,
             );
-        } catch {
-            // A validation error is shown under the field from form.errors.
+        } catch (error) {
+            // A validation error is shown under the field from form.errors. With no connection at all,
+            // the counter switches to offline entry.
+            if (isNetworkError(error)) {
+                offline.reportNetworkFailure();
+            }
         }
     };
 
@@ -152,9 +185,17 @@ export default function CheckInShow({
             clearPerson();
             router.reload({ only: ['recent'] });
             icInput.current?.focus();
-        } catch {
-            // Shown under the field from form.errors.
+        } catch (error) {
+            // Shown under the field from form.errors. If the connection dropped, nothing was recorded:
+            // the person is re-entered in offline mode, so keep what was typed.
+            if (isNetworkError(error)) {
+                offline.reportNetworkFailure();
+            }
         }
+    };
+
+    const saveOffline = async (entry: OfflineEntry) => {
+        await offline.enqueue(Number(counterId), entry);
     };
 
     const bangsaAndNotice = (
@@ -227,6 +268,46 @@ export default function CheckInShow({
                     />
                 </div>
 
+                {offline.available && (
+                    <div
+                        className={
+                            offline.offlineMode
+                                ? 'flex flex-wrap items-center justify-between gap-3 rounded-lg border border-amber-500/50 bg-amber-50 p-4 text-sm dark:bg-amber-950/30'
+                                : 'flex justify-end'
+                        }
+                        data-test="offline-banner"
+                    >
+                        {offline.offlineMode && (
+                            <div className="flex items-start gap-3">
+                                <WifiOff className="mt-0.5 size-5 shrink-0 text-amber-600" />
+                                <div>
+                                    <div className="font-medium">
+                                        Mod luar talian
+                                    </div>
+                                    <div className="text-muted-foreground">
+                                        Rekod tidak dapat disemak sekarang.
+                                        Entri disimpan pada peranti ini dan
+                                        dihantar apabila sambungan pulih.
+                                        Bantuan tidak boleh direkodkan luar
+                                        talian.
+                                    </div>
+                                </div>
+                            </div>
+                        )}
+                        <Button
+                            type="button"
+                            variant="outline"
+                            size="sm"
+                            onClick={() => offline.setManual(!offline.manual)}
+                        >
+                            {offline.manual ? <Wifi /> : <WifiOff />}
+                            {offline.manual
+                                ? 'Kembali dalam talian'
+                                : 'Mod luar talian'}
+                        </Button>
+                    </div>
+                )}
+
                 {counters.length === 0 && (
                     <p className="rounded-lg border border-destructive/50 p-4 text-sm text-destructive">
                         Program ini belum mempunyai kaunter. Minta Pegawai
@@ -262,123 +343,279 @@ export default function CheckInShow({
                             </div>
                         )}
 
-                        <form
-                            onSubmit={check}
-                            className="space-y-4 rounded-lg border p-4"
-                            data-test="lookup-form"
-                        >
-                            <div className="grid gap-2">
-                                <Label htmlFor="ic">No. IC</Label>
-                                <Input
-                                    ref={icInput}
-                                    id="ic"
-                                    name="ic"
-                                    value={form.data.ic}
-                                    onChange={(event) => {
-                                        form.setData('ic', event.target.value);
-                                        setResult(null);
-                                    }}
-                                    inputMode="numeric"
-                                    autoComplete="off"
-                                    autoFocus
-                                    required
-                                    maxLength={20}
-                                    placeholder="000000-00-0000"
-                                />
-                                {/* The IC error belongs to whichever step is on screen. */}
-                                {result === null && (
-                                    <InputError message={form.errors.ic} />
-                                )}
-                            </div>
+                        {offline.offlineMode && (
+                            <OfflineEntryForm
+                                bangsaOptions={bangsa_options}
+                                onSave={saveOffline}
+                            />
+                        )}
 
-                            <Button
-                                type="submit"
-                                disabled={
-                                    form.processing || form.data.ic === ''
-                                }
-                            >
-                                {form.processing && result === null ? (
-                                    <Spinner />
-                                ) : (
-                                    <Search />
-                                )}
-                                Semak rekod
-                            </Button>
-                        </form>
-
-                        {(result?.status === 'voter' ||
-                            result?.status === 'temporary') && (
-                            <div
-                                className="space-y-4 rounded-lg border p-4"
-                                data-test="match-panel"
-                            >
-                                <div className="flex items-start justify-between gap-3">
-                                    <div>
-                                        <div className="text-lg font-semibold">
-                                            {result.name}
-                                        </div>
-                                        <div className="text-sm text-muted-foreground">
-                                            {result.masked_ic}
-                                        </div>
-                                        {result.status === 'voter' && (
-                                            <div className="text-sm text-muted-foreground">
-                                                {result.dun} ·{' '}
-                                                {result.polling_district}
-                                            </div>
+                        {!offline.offlineMode && (
+                            <>
+                                <form
+                                    onSubmit={check}
+                                    className="space-y-4 rounded-lg border p-4"
+                                    data-test="lookup-form"
+                                >
+                                    <div className="grid gap-2">
+                                        <Label htmlFor="ic">No. IC</Label>
+                                        <Input
+                                            ref={icInput}
+                                            id="ic"
+                                            name="ic"
+                                            value={form.data.ic}
+                                            onChange={(event) => {
+                                                form.setData(
+                                                    'ic',
+                                                    event.target.value,
+                                                );
+                                                setResult(null);
+                                            }}
+                                            inputMode="numeric"
+                                            autoComplete="off"
+                                            autoFocus
+                                            required
+                                            maxLength={20}
+                                            placeholder="000000-00-0000"
+                                        />
+                                        {/* The IC error belongs to whichever step is on screen. */}
+                                        {result === null && (
+                                            <InputError
+                                                message={form.errors.ic}
+                                            />
                                         )}
                                     </div>
-                                    <Badge
-                                        variant={
-                                            result.status === 'voter'
-                                                ? 'outline'
-                                                : 'secondary'
+
+                                    <Button
+                                        type="submit"
+                                        disabled={
+                                            form.processing ||
+                                            form.data.ic === ''
                                         }
                                     >
-                                        {result.status === 'voter'
-                                            ? 'Pengundi P.171'
-                                            : 'Peserta sementara'}
-                                    </Badge>
-                                </div>
+                                        {form.processing && result === null ? (
+                                            <Spinner />
+                                        ) : (
+                                            <Search />
+                                        )}
+                                        Semak rekod
+                                    </Button>
+                                </form>
 
-                                {result.already_attended ? (
-                                    <p
-                                        className="rounded-md bg-muted p-3 text-sm"
-                                        data-test="already-attended"
+                                {(result?.status === 'voter' ||
+                                    result?.status === 'temporary') && (
+                                    <div
+                                        className="space-y-4 rounded-lg border p-4"
+                                        data-test="match-panel"
                                     >
-                                        Peserta ini sudah direkodkan hadir di
-                                        program ini.
-                                    </p>
-                                ) : (
+                                        <div className="flex items-start justify-between gap-3">
+                                            <div>
+                                                <div className="text-lg font-semibold">
+                                                    {result.name}
+                                                </div>
+                                                <div className="text-sm text-muted-foreground">
+                                                    {result.masked_ic}
+                                                </div>
+                                                {result.status === 'voter' && (
+                                                    <div className="text-sm text-muted-foreground">
+                                                        {result.dun} ·{' '}
+                                                        {
+                                                            result.polling_district
+                                                        }
+                                                    </div>
+                                                )}
+                                            </div>
+                                            <Badge
+                                                variant={
+                                                    result.status === 'voter'
+                                                        ? 'outline'
+                                                        : 'secondary'
+                                                }
+                                            >
+                                                {result.status === 'voter'
+                                                    ? 'Pengundi P.171'
+                                                    : 'Peserta sementara'}
+                                            </Badge>
+                                        </div>
+
+                                        {result.already_attended ? (
+                                            <p
+                                                className="rounded-md bg-muted p-3 text-sm"
+                                                data-test="already-attended"
+                                            >
+                                                Peserta ini sudah direkodkan
+                                                hadir di program ini.
+                                            </p>
+                                        ) : (
+                                            <form
+                                                onSubmit={(event) =>
+                                                    record(
+                                                        event,
+                                                        recordAttendance.url(
+                                                            program.id,
+                                                        ),
+                                                    )
+                                                }
+                                                className="space-y-4"
+                                            >
+                                                {bangsaAndNotice}
+                                                <InputError
+                                                    message={
+                                                        form.errors.ic ??
+                                                        form.errors.counter_id
+                                                    }
+                                                />
+                                                <div className="flex flex-wrap gap-3">
+                                                    <Button
+                                                        type="submit"
+                                                        disabled={
+                                                            form.processing
+                                                        }
+                                                        data-test="record-button"
+                                                    >
+                                                        {form.processing ? (
+                                                            <Spinner />
+                                                        ) : (
+                                                            <CheckCircle2 />
+                                                        )}
+                                                        Rekod kehadiran
+                                                    </Button>
+                                                    <Button
+                                                        type="button"
+                                                        variant="ghost"
+                                                        onClick={clearPerson}
+                                                    >
+                                                        Batal
+                                                    </Button>
+                                                </div>
+                                            </form>
+                                        )}
+
+                                        {result.already_attended &&
+                                            aid.enabled && (
+                                                <CheckInAidPanel
+                                                    key={result.masked_ic}
+                                                    programId={program.id}
+                                                    person={{
+                                                        ic: form.data.ic,
+                                                        name: result.name,
+                                                        masked_ic:
+                                                            result.masked_ic,
+                                                        aid_given:
+                                                            result.aid_given,
+                                                    }}
+                                                    types={aid.types}
+                                                    onRecorded={(aidGiven) =>
+                                                        setResult({
+                                                            ...result,
+                                                            aid_given: aidGiven,
+                                                        })
+                                                    }
+                                                />
+                                            )}
+
+                                        {result.already_attended && (
+                                            <Button
+                                                type="button"
+                                                variant="ghost"
+                                                onClick={clearPerson}
+                                            >
+                                                Semak peserta lain
+                                            </Button>
+                                        )}
+                                    </div>
+                                )}
+
+                                {aidPerson && (
+                                    <CheckInAidPanel
+                                        key={aidPerson.masked_ic}
+                                        programId={program.id}
+                                        person={aidPerson}
+                                        types={aid.types}
+                                        onRecorded={(aidGiven) =>
+                                            setAidPerson({
+                                                ...aidPerson,
+                                                aid_given: aidGiven,
+                                            })
+                                        }
+                                        onDone={() => {
+                                            setAidPerson(null);
+                                            icInput.current?.focus();
+                                        }}
+                                    />
+                                )}
+
+                                {result?.status === 'not_found' && (
                                     <form
                                         onSubmit={(event) =>
                                             record(
                                                 event,
-                                                recordAttendance.url(
+                                                registerTemporary.url(
                                                     program.id,
                                                 ),
                                             )
                                         }
-                                        className="space-y-4"
+                                        className="space-y-4 rounded-lg border p-4"
+                                        data-test="not-found-panel"
                                     >
+                                        <div>
+                                            <div className="font-semibold">
+                                                Tiada rekod dalam daftar pemilih
+                                                P.171
+                                            </div>
+                                            <p className="text-sm text-muted-foreground">
+                                                Peserta ini masih boleh hadir
+                                                dan menerima bantuan. Daftarkan
+                                                sebagai peserta sementara. Rekod
+                                                akan disemak oleh Pegawai
+                                                selepas program.
+                                            </p>
+                                        </div>
+
+                                        <div className="grid gap-2">
+                                            <Label htmlFor="name">
+                                                Nama peserta
+                                            </Label>
+                                            <Input
+                                                id="name"
+                                                name="name"
+                                                value={form.data.name}
+                                                onChange={(event) =>
+                                                    form.setData(
+                                                        'name',
+                                                        event.target.value,
+                                                    )
+                                                }
+                                                required
+                                                maxLength={255}
+                                                autoComplete="off"
+                                            />
+                                            <InputError
+                                                message={form.errors.name}
+                                            />
+                                        </div>
+
                                         {bangsaAndNotice}
+
                                         <InputError
                                             message={
                                                 form.errors.ic ??
                                                 form.errors.counter_id
                                             }
                                         />
+
                                         <div className="flex flex-wrap gap-3">
                                             <Button
                                                 type="submit"
                                                 disabled={form.processing}
-                                                data-test="record-button"
+                                                data-test="register-temporary-button"
                                             >
                                                 {form.processing ? (
                                                     <Spinner />
                                                 ) : (
-                                                    <CheckCircle2 />
+                                                    <UserPlus />
                                                 )}
-                                                Rekod kehadiran
+                                                Daftar peserta sementara
                                             </Button>
                                             <Button
                                                 type="button"
@@ -390,130 +627,7 @@ export default function CheckInShow({
                                         </div>
                                     </form>
                                 )}
-
-                                {result.already_attended && aid.enabled && (
-                                    <CheckInAidPanel
-                                        key={result.masked_ic}
-                                        programId={program.id}
-                                        person={{
-                                            ic: form.data.ic,
-                                            name: result.name,
-                                            masked_ic: result.masked_ic,
-                                            aid_given: result.aid_given,
-                                        }}
-                                        types={aid.types}
-                                        onRecorded={(aidGiven) =>
-                                            setResult({
-                                                ...result,
-                                                aid_given: aidGiven,
-                                            })
-                                        }
-                                    />
-                                )}
-
-                                {result.already_attended && (
-                                    <Button
-                                        type="button"
-                                        variant="ghost"
-                                        onClick={clearPerson}
-                                    >
-                                        Semak peserta lain
-                                    </Button>
-                                )}
-                            </div>
-                        )}
-
-                        {aidPerson && (
-                            <CheckInAidPanel
-                                key={aidPerson.masked_ic}
-                                programId={program.id}
-                                person={aidPerson}
-                                types={aid.types}
-                                onRecorded={(aidGiven) =>
-                                    setAidPerson({
-                                        ...aidPerson,
-                                        aid_given: aidGiven,
-                                    })
-                                }
-                                onDone={() => {
-                                    setAidPerson(null);
-                                    icInput.current?.focus();
-                                }}
-                            />
-                        )}
-
-                        {result?.status === 'not_found' && (
-                            <form
-                                onSubmit={(event) =>
-                                    record(
-                                        event,
-                                        registerTemporary.url(program.id),
-                                    )
-                                }
-                                className="space-y-4 rounded-lg border p-4"
-                                data-test="not-found-panel"
-                            >
-                                <div>
-                                    <div className="font-semibold">
-                                        Tiada rekod dalam daftar pemilih P.171
-                                    </div>
-                                    <p className="text-sm text-muted-foreground">
-                                        Peserta ini masih boleh hadir dan
-                                        menerima bantuan. Daftarkan sebagai
-                                        peserta sementara. Rekod akan disemak
-                                        oleh Pegawai selepas program.
-                                    </p>
-                                </div>
-
-                                <div className="grid gap-2">
-                                    <Label htmlFor="name">Nama peserta</Label>
-                                    <Input
-                                        id="name"
-                                        name="name"
-                                        value={form.data.name}
-                                        onChange={(event) =>
-                                            form.setData(
-                                                'name',
-                                                event.target.value,
-                                            )
-                                        }
-                                        required
-                                        maxLength={255}
-                                        autoComplete="off"
-                                    />
-                                    <InputError message={form.errors.name} />
-                                </div>
-
-                                {bangsaAndNotice}
-
-                                <InputError
-                                    message={
-                                        form.errors.ic ?? form.errors.counter_id
-                                    }
-                                />
-
-                                <div className="flex flex-wrap gap-3">
-                                    <Button
-                                        type="submit"
-                                        disabled={form.processing}
-                                        data-test="register-temporary-button"
-                                    >
-                                        {form.processing ? (
-                                            <Spinner />
-                                        ) : (
-                                            <UserPlus />
-                                        )}
-                                        Daftar peserta sementara
-                                    </Button>
-                                    <Button
-                                        type="button"
-                                        variant="ghost"
-                                        onClick={clearPerson}
-                                    >
-                                        Batal
-                                    </Button>
-                                </div>
-                            </form>
+                            </>
                         )}
                     </section>
 
@@ -562,6 +676,16 @@ export default function CheckInShow({
                                 </span>
                             </div>
                         </div>
+
+                        <OfflineQueuePanel
+                            items={offline.items}
+                            counters={counters}
+                            syncing={offline.syncing}
+                            online={offline.deviceOnline}
+                            notice={offline.notice}
+                            onSync={() => void offline.sync()}
+                            onDiscard={(id) => void offline.discard(id)}
+                        />
 
                         <Heading
                             variant="small"
