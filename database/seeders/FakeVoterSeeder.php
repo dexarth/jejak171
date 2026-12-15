@@ -2,17 +2,17 @@
 
 namespace Database\Seeders;
 
-use App\Models\Dun;
 use App\Models\PollingDistrict;
 use App\Models\Voter;
 use Database\Factories\VoterFactory;
 use Illuminate\Database\Seeder;
+use Illuminate\Support\Facades\DB;
 use RuntimeException;
 
 class FakeVoterSeeder extends Seeder
 {
     /**
-     * Fake voters for local development and tests, spread over a few polling districts. The count is
+     * Fake voters for local development and tests, spread over the 26 polling districts. The count is
      * FAKE_VOTER_COUNT (default 100), so a scale test is one command:
      *
      *   FAKE_VOTER_COUNT=130000 php artisan db:seed --class=FakeVoterSeeder
@@ -49,27 +49,34 @@ class FakeVoterSeeder extends Seeder
     }
 
     /**
-     * The real polling district we know (Kampong Likas) plus two placeholders in each DUN. The
-     * placeholders use sequence numbers 91 and 92, which no real district has, and are named
-     * "Daerah Contoh" so they are easy to remove once the official list of 26 arrives.
+     * The ids of the real polling districts, in code order. The fake voters are spread over all of them.
+     *
+     * Older local databases still hold the "Daerah Contoh" placeholders (sequence 91 and 92) that were used
+     * before the official 26 were known. Their fake voters are moved onto the real districts, in the same
+     * order a fresh seed would give them, and the placeholders are then removed (unless a program uses one).
      *
      * @return list<int>
      */
     private function districtIds(): array
     {
-        foreach (Dun::all() as $dun) {
-            $number = substr($dun->code, 2);
+        $ids = array_values(PollingDistrict::where('name', 'not like', 'Daerah Contoh%')->orderBy('code')->pluck('id')->all());
 
-            foreach ([91, 92] as $sequence) {
-                PollingDistrict::updateOrCreate(
-                    ['code' => "171/$number/$sequence"],
-                    ['dun_id' => $dun->id, 'name' => "Daerah Contoh $dun->code-".($sequence - 90)],
-                );
-            }
+        $placeholders = PollingDistrict::where('name', 'like', 'Daerah Contoh%')->pluck('id');
+
+        if ($placeholders->isNotEmpty()) {
+            Voter::whereIn('polling_district_id', $placeholders)->eachById(function (Voter $voter) use ($ids): void {
+                $index = max(0, (int) substr($voter->name, strlen('Pengundi Contoh ')) - 1);
+
+                DB::table('voters')->where('id', $voter->id)->update(['polling_district_id' => $ids[$index % count($ids)]]);
+            });
+
+            // A program still using a placeholder keeps it: programs belong to a workspace and are not the seeder's
+            // to change. Move the program to a real district, then run the seeder again to drop the last one.
+            $inUse = DB::table('programs')->whereIn('polling_district_id', $placeholders)->pluck('polling_district_id');
+
+            PollingDistrict::whereIn('id', $placeholders)->whereNotIn('id', $inUse)->delete();
         }
 
-        return array_values(
-            PollingDistrict::orderBy('code')->get()->map(fn (PollingDistrict $district) => $district->id)->all(),
-        );
+        return $ids;
     }
 }

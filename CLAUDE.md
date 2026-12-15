@@ -26,7 +26,7 @@ Not installed yet:
 
 ## Electoral geography
 
-P.171 Sepanggar → 3 DUN → 26 Daerah Mengundi (PDM). PDM codes follow `171/<DUN>/<seq>`, e.g. `171/17/03 Kampong Likas`.
+P.171 Sepanggar → 3 DUN → 26 Daerah Mengundi (PDM). PDM codes follow `171/<DUN>/<seq>`, e.g. `171/17/03 Kampung Likas`. `GeographySeeder` holds all 26 codes and names, from the list the project owner supplied on 2026-12-15. It is not yet checked against the official SPR gazette, so confirm it with the client before go-live. Polling centres (pusat mengundi) are not stored.
 
 | DUN | PDMs |
 |---|---|
@@ -126,8 +126,8 @@ The PHP in use is 8.5 with the `intl` extension missing from Herd Lite. Install 
 
 ## Commands
 
-- `FAKE_VOTER_COUNT=130000 php artisan db:seed --class=FakeVoterSeeder`: fake voters for a scale test (default 100, safe to rerun, tops up only, refuses production). Placeholder districts are named "Daerah Contoh" with sequence 91 or 92. Remove them when the official list of 26 PDMs is loaded
-- `php artisan db:seed`: workspaces, the 3 DUNs and the known PDM. In the `local` environment it also creates 100 fake voters and demo users `admin`, `pegawai`, `kaunter`, `pemerhati` and `dua-ruang` (`@jejak171.test`, password `password`)
+- `FAKE_VOTER_COUNT=130000 php artisan db:seed --class=FakeVoterSeeder`: fake voters for a scale test (default 100, safe to rerun, tops up only, refuses production). Voters are spread over the 26 real districts. Old "Daerah Contoh" placeholders (sequence 91 or 92) are removed on the next run, unless a program still uses one: move that program to a real district and run it again
+- `php artisan db:seed`: workspaces, the 3 DUNs and the 26 PDMs. In the `local` environment it also creates 100 fake voters and demo users `admin`, `pegawai`, `kaunter`, `pemerhati` and `dua-ruang` (`@jejak171.test`, password `password`)
 - `docker compose up -d --wait`: start the local MySQL (container `jejak17-mysql`) first. Its credentials are set in `docker-compose.yml`, and the `DB_*` values in `.env` must match them. `docker compose down -v` deletes all local data
 - `composer run dev`: runs all dev processes (`php artisan dev`)
 - `php artisan test --compact [path|--filter=name]`: run the narrowest tests that cover a change
@@ -155,7 +155,7 @@ The PHP in use is 8.5 with the `intl` extension missing from Herd Lite. Install 
 4. **Offline counter comes after online.**
    - Build online check-in first.
    - The later offline phase queues only what staff type in (IC, name, Bangsa, privacy confirmation) and clears it from the device after sync. Matching happens server-side on sync. The roll is never stored on devices.
-5. **Map:** no spatial columns. Use a static P.171 boundary GeoJSON (public data, committed under `database/data/`), joined to counts by PDM code and rendered with Leaflet.
+5. **Map:** no spatial columns. The boundaries are two static GeoJSON files committed under `database/data/`: `p171_duns.geojson` (3 shapes) and `p171_pdms.geojson` (26 shapes), each carrying only a `code` (`N.16` or `171/16/01`) that the map joins to counts and names from our own tables. They come from ElectionData.MY's public Sabah 2019 boundary files (no API key) via `database/data/build_p171_boundaries.py`, which is only needed to rebuild them. The app never calls ElectionData.MY. Rendered with Leaflet.
 6. **Production PHP is 8.5**, matching dev and CI. PHP 8.5 features are allowed.
 7. **SPR roll import:**
    - The roll (Daftar Pemilih, the official SPR list of registered voters) arrives as a **`.sql` database dump**.

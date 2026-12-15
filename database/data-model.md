@@ -32,7 +32,7 @@ erDiagram
         bigint id PK
         bigint dun_id FK
         string code UK "171/17/03"
-        string name "Kampong Likas"
+        string name "Kampung Likas"
     }
 
     ROLL_IMPORTS {

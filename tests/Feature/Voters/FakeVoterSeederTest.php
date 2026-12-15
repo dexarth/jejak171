@@ -1,6 +1,8 @@
 <?php
 
+use App\Models\Dun;
 use App\Models\PollingDistrict;
+use App\Models\Program;
 use App\Models\Voter;
 use App\Support\IcNumber;
 use Database\Factories\VoterFactory;
@@ -45,24 +47,50 @@ it('creates voters through the factory that can be found by IC', function () {
     }
 });
 
-it('seeds 100 fake voters by default, spread over the polling districts', function () {
+it('seeds 100 fake voters by default, spread over all 26 polling districts', function () {
     $this->seed(FakeVoterSeeder::class);
 
     expect(Voter::count())->toBe(100)
         ->and(Voter::where('name', 'not like', 'Pengundi Contoh %')->count())->toBe(0)
-        // The one real district we know, plus two placeholders in each of the three DUNs.
-        ->and(PollingDistrict::count())->toBe(7)
-        ->and(Voter::distinct()->count('polling_district_id'))->toBe(7);
+        ->and(PollingDistrict::count())->toBe(26)
+        ->and(Voter::distinct()->count('polling_district_id'))->toBe(26);
 });
 
-it('keeps the placeholder districts clearly apart from real ones', function () {
+it('uses only the official districts and creates no placeholders', function () {
     $this->seed(FakeVoterSeeder::class);
 
-    $placeholders = PollingDistrict::where('name', 'like', 'Daerah Contoh%')->pluck('code');
+    expect(PollingDistrict::where('name', 'like', 'Daerah Contoh%')->count())->toBe(0)
+        ->and(PollingDistrict::where('code', '171/17/03')->sole()->name)->toBe('Kampung Likas');
+});
 
-    expect($placeholders)->toHaveCount(6)
-        ->and($placeholders->every(fn (string $code) => preg_match('#^171/1[678]/9[12]$#', $code) === 1))->toBeTrue()
-        ->and(PollingDistrict::where('code', '171/17/03')->sole()->name)->toBe('Kampong Likas');
+it('moves the fake voters off the old placeholder districts and removes them', function () {
+    $this->seed(FakeVoterSeeder::class);
+
+    // The database as an earlier version of the seeder left it: every voter on a placeholder district.
+    $dun = Dun::where('code', 'N.17')->firstOrFail();
+    $old = PollingDistrict::create(['dun_id' => $dun->id, 'code' => '171/17/91', 'name' => 'Daerah Contoh N.17-1']);
+    Voter::query()->update(['polling_district_id' => $old->id]);
+
+    $this->seed(FakeVoterSeeder::class);
+
+    expect(PollingDistrict::where('name', 'like', 'Daerah Contoh%')->count())->toBe(0)
+        ->and(PollingDistrict::count())->toBe(26)
+        ->and(Voter::count())->toBe(100)
+        ->and(Voter::distinct()->count('polling_district_id'))->toBe(26);
+});
+it('keeps a placeholder district that a program still uses', function () {
+    $this->seed(FakeVoterSeeder::class);
+
+    $dun = Dun::where('code', 'N.17')->firstOrFail();
+    $old = PollingDistrict::create(['dun_id' => $dun->id, 'code' => '171/17/91', 'name' => 'Daerah Contoh N.17-1']);
+    $spare = PollingDistrict::create(['dun_id' => $dun->id, 'code' => '171/17/92', 'name' => 'Daerah Contoh N.17-2']);
+    Program::factory()->create(['polling_district_id' => $old->id]);
+
+    $this->seed(FakeVoterSeeder::class);
+
+    expect(PollingDistrict::find($old->id))->not->toBeNull()
+        ->and(PollingDistrict::find($spare->id))->toBeNull()
+        ->and(Program::withoutGlobalScopes()->sole()->polling_district_id)->toBe($old->id);
 });
 
 it('can run again without duplicating or changing anything', function () {
@@ -73,7 +101,7 @@ it('can run again without duplicating or changing anything', function () {
 
     expect(Voter::count())->toBe(100)
         ->and(Voter::orderBy('id')->pluck('ic_hash')->all())->toBe($before)
-        ->and(PollingDistrict::count())->toBe(7);
+        ->and(PollingDistrict::count())->toBe(26);
 });
 
 it('tops up to a bigger count without touching the voters already there', function () {
