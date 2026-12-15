@@ -22,6 +22,17 @@ enum ActivityType: string
     }
 
     /**
+     * Aid can be handed out at this kind of program. Aid is recorded only at programs that include it.
+     */
+    public function includesAid(): bool
+    {
+        return match ($this) {
+            self::ProgramAndAid, self::AidOnly => true,
+            self::ProgramOnly => false,
+        };
+    }
+
+    /**
      * @return list<array{value: string, label: string}>
      */
     public static function options(): array

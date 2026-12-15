@@ -1,10 +1,14 @@
 <?php
 
+use App\Http\Controllers\Aid\AidHandoffController;
+use App\Http\Controllers\Aid\AidTypeController;
 use App\Http\Controllers\CheckIn\CheckInController;
 use App\Http\Controllers\Programs\CounterController;
 use App\Http\Controllers\Programs\ProgramController;
 use App\Http\Controllers\Programs\ProgramStatusController;
 use App\Http\Controllers\SwitchWorkspaceController;
+use App\Http\Controllers\Voters\ParticipantController;
+use App\Http\Controllers\Voters\PersonHistoryController;
 use App\Http\Controllers\Voters\VoterController;
 use App\Http\Controllers\Voters\VoterProfileController;
 use App\Http\Controllers\Workspaces\UserController;
@@ -26,6 +30,29 @@ Route::middleware(['auth', 'verified', 'two-factor.required'])->group(function (
         Route::post('search', [VoterController::class, 'search'])->middleware('throttle:60,1')->name('search');
         Route::get('{voter}', [VoterController::class, 'show'])->name('show');
         Route::patch('{voter}/profile', [VoterProfileController::class, 'update'])->name('profile.update');
+        Route::get('{voter}/history', [PersonHistoryController::class, 'voter'])->name('history');
+        Route::post('{voter}/aid', [PersonHistoryController::class, 'storeVoterAid'])->name('aid.store');
+    });
+
+    // Peserta Sementara: the Officer's review of people who attended but are not on the roll.
+    Route::prefix('participants')->name('participants.')->group(function () {
+        Route::get('/', [ParticipantController::class, 'index'])->name('index');
+        Route::get('{participant}/history', [PersonHistoryController::class, 'participant'])->name('history');
+        Route::post('{participant}/aid', [PersonHistoryController::class, 'storeParticipantAid'])->name('aid.store');
+        Route::post('{participant}/review', [ParticipantController::class, 'review'])->name('review');
+    });
+
+    // Bantuan: the aid types (Pentadbir), and the list where Pegawai and Pentadbir confirm handoffs.
+    Route::prefix('aid-types')->name('aid-types.')->group(function () {
+        Route::get('/', [AidTypeController::class, 'index'])->name('index');
+        Route::post('/', [AidTypeController::class, 'store'])->name('store');
+        Route::patch('{aidType}', [AidTypeController::class, 'update'])->name('update');
+    });
+
+    Route::prefix('aid')->name('aid.')->group(function () {
+        Route::get('/', [AidHandoffController::class, 'index'])->name('index');
+        Route::post('{handoff}/confirm', [AidHandoffController::class, 'confirm'])->middleware('throttle:60,1')->name('confirm');
+        Route::delete('{handoff}', [AidHandoffController::class, 'destroy'])->name('destroy');
     });
 
     // Pengurusan Program. A program of the other workspace is not found, because the model is workspace-scoped.
@@ -48,6 +75,7 @@ Route::middleware(['auth', 'verified', 'two-factor.required'])->group(function (
         Route::post('{program}/lookup', [CheckInController::class, 'lookup'])->middleware('throttle:40,1')->name('lookup');
         Route::post('{program}/attendances', [CheckInController::class, 'attend'])->middleware('throttle:60,1')->name('attendances.store');
         Route::post('{program}/temporary-participants', [CheckInController::class, 'registerTemporary'])->middleware('throttle:30,1')->name('temporary.store');
+        Route::post('{program}/aid', [CheckInController::class, 'aid'])->middleware('throttle:60,1')->name('aid.store');
     });
 
     Route::prefix('workspace/users')->name('workspace.users.')->group(function () {

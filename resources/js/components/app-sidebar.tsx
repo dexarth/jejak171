@@ -2,8 +2,11 @@ import { Link, usePage } from '@inertiajs/react';
 import {
     CalendarDays,
     ClipboardCheck,
+    HandHelping,
     LayoutGrid,
     Search,
+    Tags,
+    UserCheck,
     Users,
 } from 'lucide-react';
 import AppLogo from '@/components/app-logo';
@@ -20,7 +23,10 @@ import {
 } from '@/components/ui/sidebar';
 import { WorkspaceSwitcher } from '@/components/workspace-switcher';
 import { dashboard } from '@/routes';
+import { index as aid } from '@/routes/aid';
+import { index as aidTypes } from '@/routes/aid-types';
 import { index as checkIn } from '@/routes/checkin';
+import { index as participants } from '@/routes/participants';
 import { index as programs } from '@/routes/programs';
 import { index as voters } from '@/routes/voters';
 import { index as users } from '@/routes/workspace/users';
@@ -72,15 +78,36 @@ export function AppSidebar() {
             href: programs(),
             icon: CalendarDays,
         });
+
+        // Confirming aid handoffs and reviewing temporary participants: Pentadbir and Pegawai.
+        mainNavItems.push(
+            {
+                title: 'Serahan Bantuan',
+                href: aid(),
+                icon: HandHelping,
+            },
+            {
+                title: 'Peserta Sementara',
+                href: participants(),
+                icon: UserCheck,
+            },
+        );
     }
 
-    // Managing users is for the Pentadbir of the active workspace only.
+    // Managing users and aid types is for the Pentadbir of the active workspace only.
     if (workspace?.role.value === 'admin') {
-        mainNavItems.push({
-            title: 'Pengguna',
-            href: users(),
-            icon: Users,
-        });
+        mainNavItems.push(
+            {
+                title: 'Jenis Bantuan',
+                href: aidTypes(),
+                icon: Tags,
+            },
+            {
+                title: 'Pengguna',
+                href: users(),
+                icon: Users,
+            },
+        );
     }
 
     return (

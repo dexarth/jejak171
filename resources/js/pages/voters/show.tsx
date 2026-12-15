@@ -1,5 +1,5 @@
 import { Form, Head, Link, usePage } from '@inertiajs/react';
-import { ArrowLeft, Save } from 'lucide-react';
+import { ArrowLeft, History, Save } from 'lucide-react';
 import { useState } from 'react';
 import Heading from '@/components/heading';
 import InputError from '@/components/input-error';
@@ -15,7 +15,7 @@ import {
 } from '@/components/ui/select';
 import { Spinner } from '@/components/ui/spinner';
 import { Textarea } from '@/components/ui/textarea';
-import { index } from '@/routes/voters';
+import { history as personHistory, index } from '@/routes/voters';
 import { update } from '@/routes/voters/profile';
 import type { BangsaOption, VoterDetails, VoterProfileNotes } from '@/types';
 
@@ -64,10 +64,18 @@ export default function VoterShow({ voter, profile, bangsa_options }: Props) {
                             Carian baharu
                         </Link>
                     </Button>
-                    <Heading
-                        title={voter.name}
-                        description={`Daftar pemilih bersama. Catatan di bawah hanya kelihatan dalam ruang kerja ${workspace?.name ?? ''}.`}
-                    />
+                    <div className="flex flex-wrap items-start justify-between gap-3">
+                        <Heading
+                            title={voter.name}
+                            description={`Daftar pemilih bersama. Catatan di bawah hanya kelihatan dalam ruang kerja ${workspace?.name ?? ''}.`}
+                        />
+                        <Button variant="outline" asChild>
+                            <Link href={personHistory(voter.id)}>
+                                <History />
+                                Sejarah individu
+                            </Link>
+                        </Button>
+                    </div>
                 </div>
 
                 {/* Side by side on wide screens, stacked on narrow ones. */}

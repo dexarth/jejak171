@@ -2,6 +2,8 @@ import { Head, Link, router, useHttp } from '@inertiajs/react';
 import { ArrowLeft, CheckCircle2, Search, UserPlus } from 'lucide-react';
 import { useRef, useState } from 'react';
 import type { FormEvent } from 'react';
+import { CheckInAidPanel } from '@/components/checkin-aid-panel';
+import type { AidPerson } from '@/components/checkin-aid-panel';
 import Heading from '@/components/heading';
 import InputError from '@/components/input-error';
 import { Badge } from '@/components/ui/badge';
@@ -22,6 +24,7 @@ import { store as recordAttendance } from '@/routes/checkin/attendances';
 import { store as registerTemporary } from '@/routes/checkin/temporary';
 import type {
     BangsaOption,
+    CheckInAid,
     CheckInProgram,
     Counter,
     LookupResult,
@@ -35,6 +38,7 @@ type Props = {
     bangsa_options: BangsaOption[];
     attendance_count: number;
     recent: RecentCheckIn[];
+    aid: CheckInAid;
 };
 
 type CheckInForm = {
@@ -61,6 +65,7 @@ export default function CheckInShow({
     bangsa_options,
     attendance_count,
     recent,
+    aid,
 }: Props) {
     const storageKey = `jejak171.counter.${program.id}`;
 
@@ -89,6 +94,8 @@ export default function CheckInShow({
     const [result, setResult] = useState<LookupResult | null>(null);
     const [recorded, setRecorded] = useState<RecordedResult | null>(null);
     const [count, setCount] = useState(attendance_count);
+    // Someone just recorded as present, who may be handed aid. Kept in memory only, like the IC itself.
+    const [aidPerson, setAidPerson] = useState<AidPerson | null>(null);
     const icInput = useRef<HTMLInputElement>(null);
 
     const clearPerson = () => {
@@ -113,6 +120,7 @@ export default function CheckInShow({
         event.preventDefault();
         setRecorded(null);
         setResult(null);
+        setAidPerson(null);
 
         try {
             setResult(
@@ -131,6 +139,16 @@ export default function CheckInShow({
 
             setRecorded(answer);
             setCount(answer.attendance_count);
+            setAidPerson(
+                aid.enabled
+                    ? {
+                          ic: form.data.ic,
+                          name: answer.name,
+                          masked_ic: answer.masked_ic,
+                          aid_given: [],
+                      }
+                    : null,
+            );
             clearPerson();
             router.reload({ only: ['recent'] });
             icInput.current?.focus();
@@ -373,6 +391,26 @@ export default function CheckInShow({
                                     </form>
                                 )}
 
+                                {result.already_attended && aid.enabled && (
+                                    <CheckInAidPanel
+                                        key={result.masked_ic}
+                                        programId={program.id}
+                                        person={{
+                                            ic: form.data.ic,
+                                            name: result.name,
+                                            masked_ic: result.masked_ic,
+                                            aid_given: result.aid_given,
+                                        }}
+                                        types={aid.types}
+                                        onRecorded={(aidGiven) =>
+                                            setResult({
+                                                ...result,
+                                                aid_given: aidGiven,
+                                            })
+                                        }
+                                    />
+                                )}
+
                                 {result.already_attended && (
                                     <Button
                                         type="button"
@@ -383,6 +421,25 @@ export default function CheckInShow({
                                     </Button>
                                 )}
                             </div>
+                        )}
+
+                        {aidPerson && (
+                            <CheckInAidPanel
+                                key={aidPerson.masked_ic}
+                                programId={program.id}
+                                person={aidPerson}
+                                types={aid.types}
+                                onRecorded={(aidGiven) =>
+                                    setAidPerson({
+                                        ...aidPerson,
+                                        aid_given: aidGiven,
+                                    })
+                                }
+                                onDone={() => {
+                                    setAidPerson(null);
+                                    icInput.current?.focus();
+                                }}
+                            />
                         )}
 
                         {result?.status === 'not_found' && (

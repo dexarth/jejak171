@@ -34,6 +34,14 @@ export type RecentCheckIn = {
     recorded_at: string;
 };
 
+/** Aid already recorded for a person at this program, as the counter sees it. */
+export type AidGiven = {
+    aid_type: string;
+    quantity: number;
+    /** The label: "Menunggu pengesahan" or "Disahkan". */
+    status: string;
+};
+
 /** The answer to "Semak rekod". The IC itself is never sent back, only its masked form. */
 export type LookupResult =
     | {
@@ -43,14 +51,30 @@ export type LookupResult =
           dun: string;
           polling_district: string;
           already_attended: boolean;
+          aid_given: AidGiven[];
       }
     | {
           status: 'temporary';
           name: string;
           masked_ic: string;
           already_attended: boolean;
+          aid_given: AidGiven[];
       }
     | { status: 'not_found' };
+
+export type AidRecordedResult = {
+    status: 'aid_recorded';
+    aid_type: string;
+    quantity: number;
+    handoff_status: string;
+    aid_given: AidGiven[];
+};
+
+/** The aid settings of a check-in program. Off when the program hands out no aid or the user may not record it. */
+export type CheckInAid = {
+    enabled: boolean;
+    types: { id: number; name: string }[];
+};
 
 export type RecordedResult = {
     status: 'recorded';

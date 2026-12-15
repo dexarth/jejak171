@@ -2,14 +2,18 @@
 
 namespace App\Http\Controllers\CheckIn;
 
+use App\Actions\Aid\RecordAidHandoff;
 use App\Actions\CheckIn\RecordAttendance;
 use App\Actions\CheckIn\RegisterTemporaryParticipant;
 use App\Enums\Bangsa;
 use App\Enums\ProgramStatus;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\CheckIn\LookupRequest;
+use App\Http\Requests\CheckIn\RecordAidRequest;
 use App\Http\Requests\CheckIn\RecordAttendanceRequest;
 use App\Http\Requests\CheckIn\RegisterTemporaryParticipantRequest;
+use App\Models\AidHandoff;
+use App\Models\AidType;
 use App\Models\Attendance;
 use App\Models\Counter;
 use App\Models\Program;
@@ -70,6 +74,12 @@ class CheckInController extends Controller
             'counters' => array_values(Counter::where('program_id', $program->id)->orderBy('name')->get()
                 ->map(fn (Counter $counter) => ['id' => $counter->id, 'name' => $counter->name])->all()),
             'bangsa_options' => Bangsa::options(),
+            // Aid is handed out at some programs only, and only for aid types that are switched on.
+            'aid' => [
+                'enabled' => $program->activity_type->includesAid() && $request->user()->can('create', AidHandoff::class),
+                'types' => array_values(AidType::active()->orderBy('name')->get()
+                    ->map(fn (AidType $type) => ['id' => $type->id, 'name' => $type->name])->all()),
+            ],
             'attendance_count' => $program->attendances()->count(),
             'recent' => array_values($recent->map(function (Attendance $attendance) {
                 $subject = $attendance->voter ?? $attendance->temporaryParticipant;
@@ -105,6 +115,7 @@ class CheckInController extends Controller
                 'dun' => $voter->pollingDistrict->dun->code.' '.$voter->pollingDistrict->dun->name,
                 'polling_district' => $voter->pollingDistrict->code.' '.$voter->pollingDistrict->name,
                 'already_attended' => Attendance::where('program_id', $program->id)->where('voter_id', $voter->id)->exists(),
+                'aid_given' => $this->aidGiven($program, 'voter_id', $voter->id),
             ]);
         }
 
@@ -116,6 +127,7 @@ class CheckInController extends Controller
                 'name' => $participant->name,
                 'masked_ic' => $ic->masked(),
                 'already_attended' => Attendance::where('program_id', $program->id)->where('temporary_participant_id', $participant->id)->exists(),
+                'aid_given' => $this->aidGiven($program, 'temporary_participant_id', $participant->id),
             ]);
         }
 
@@ -168,6 +180,51 @@ class CheckInController extends Controller
         });
 
         return $this->recorded($program, $counter, $attendance, $participant->name, $ic->masked(), 'temporary');
+    }
+
+    /**
+     * "Rekod serahan bantuan" for someone already recorded as present at this program. It starts Pending
+     * and counts once a Pegawai or Pentadbir confirms it.
+     */
+    public function aid(RecordAidRequest $request, Program $program, RecordAidHandoff $recordAidHandoff): JsonResponse
+    {
+        $ic = $request->ic();
+
+        $subject = Voter::findByIcNumber($ic) ?? TemporaryParticipant::findByIcNumber($ic);
+
+        $column = $subject instanceof Voter ? 'voter_id' : 'temporary_participant_id';
+
+        // Aid is handed to people who attended, so the counter cannot record it for anyone else.
+        if ($subject === null || ! Attendance::where('program_id', $program->id)->where($column, $subject->id)->exists()) {
+            throw ValidationException::withMessages(['ic' => 'Peserta ini belum direkodkan hadir di program ini.']);
+        }
+
+        $type = AidType::findOrFail($request->integer('aid_type_id'));
+
+        $handoff = $recordAidHandoff($request->user(), $subject, $type, $request->integer('quantity'), $program);
+
+        return response()->json([
+            'status' => 'aid_recorded',
+            'aid_type' => $type->name,
+            'quantity' => $handoff->quantity,
+            'handoff_status' => $handoff->status->label(),
+            'aid_given' => $this->aidGiven($program, $column, $subject->id),
+        ], 201);
+    }
+
+    /**
+     * What this person has been given at this program so far, for the counter to see.
+     *
+     * @return list<array{aid_type: string, quantity: int, status: string}>
+     */
+    private function aidGiven(Program $program, string $column, int $subjectId): array
+    {
+        return array_values(AidHandoff::where('program_id', $program->id)->where($column, $subjectId)->with('aidType')->get()
+            ->map(fn (AidHandoff $handoff) => [
+                'aid_type' => $handoff->aidType->name,
+                'quantity' => $handoff->quantity,
+                'status' => $handoff->status->label(),
+            ])->all());
     }
 
     /**

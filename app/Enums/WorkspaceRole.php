@@ -60,6 +60,37 @@ enum WorkspaceRole: string
     }
 
     /**
+     * Who may write down that aid was handed to someone. Counter staff can, because they are the ones
+     * handing it over. It only counts once an Admin or Officer confirms it.
+     */
+    public function canRecordAid(): bool
+    {
+        return match ($this) {
+            self::Admin, self::Officer, self::CounterStaff => true,
+            self::Viewer => false,
+        };
+    }
+
+    /**
+     * Who may confirm the physical handoff, remove a mistaken one, and review the aid list.
+     */
+    public function canConfirmAid(): bool
+    {
+        return match ($this) {
+            self::Admin, self::Officer => true,
+            self::CounterStaff, self::Viewer => false,
+        };
+    }
+
+    /**
+     * Who may set up the list of aid types of the workspace.
+     */
+    public function canManageAidTypes(): bool
+    {
+        return $this === self::Admin;
+    }
+
+    /**
      * Admin and Officer can see voter profiles and confirm aid, so they must use two-factor authentication.
      */
     public function requiresTwoFactor(): bool

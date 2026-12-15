@@ -1,3 +1,4 @@
+export type * from './aid';
 export type * from './auth';
 export type * from './checkin';
 export type * from './navigation';

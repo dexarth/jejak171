@@ -12,7 +12,10 @@ enum AuditAction: string
     case ProgramStatusChanged = 'program.status_changed';
     case AttendanceRecorded = 'attendance.recorded';
     case ParticipantRegistered = 'participant.registered';
+    case AidRecorded = 'aid.recorded';
     case AidConfirmed = 'aid.confirmed';
+    case AidRemoved = 'aid.removed';
+    case ParticipantReviewed = 'participant.reviewed';
     case WorkspaceSwitched = 'workspace.switched';
     case UserInvited = 'user.invited';
     case InvitationResent = 'user.invitation_resent';
