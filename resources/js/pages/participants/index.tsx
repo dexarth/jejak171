@@ -29,7 +29,7 @@ export default function ParticipantsIndex({
             <div className="space-y-6 px-4 py-6">
                 <Heading
                     title="Peserta Sementara"
-                    description="Orang yang hadir tetapi tiada dalam daftar pemilih P.171. Mereka masih menerima bantuan. Semak mereka selepas program."
+                    description="Individu yang hadir tetapi tidak tersenarai dalam daftar pemilih P.171."
                 />
 
                 <nav

@@ -71,7 +71,7 @@ export default function WorkspaceUsers({ members, roles }: Props) {
             <div className="space-y-10 px-4 py-6">
                 <Heading
                     title="Pengguna"
-                    description={`Jemput pengguna, tukar peranan dan keluarkan pengguna daripada ruang kerja ${workspace?.name ?? ''}.`}
+                    description={`Urus akses dengan menjemput pengguna baharu, menukar peranan, atau mengeluarkan pengguna daripada ruang kerja ${workspace?.name ?? ''}.`}
                 />
 
                 <section className="max-w-3xl space-y-4">

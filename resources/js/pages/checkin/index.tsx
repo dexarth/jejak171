@@ -21,7 +21,7 @@ export default function CheckInIndex({ programs }: Props) {
             <div className="space-y-6 px-4 py-6">
                 <Heading
                     title="Pendaftaran Peserta"
-                    description="Pilih program untuk merekod kehadiran. Hanya program yang pendaftarannya dibuka disenaraikan."
+                    description="Sila pilih program untuk rekod kehadiran (hanya program yang dibuka sahaja disenaraikan)."
                 />
 
                 {programs.length === 0 ? (

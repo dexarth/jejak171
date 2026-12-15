@@ -164,9 +164,6 @@ export default function CoverageMap({ districts, duns }: Props) {
                         {dun.code} {dun.name}
                     </li>
                 ))}
-                <li className="text-muted-foreground">
-                    Warna lebih pekat: lebih ramai pengundi dicapai.
-                </li>
             </ul>
         </div>
     );

@@ -67,7 +67,7 @@ export default function AidIndex({ handoffs, filter, statuses }: Props) {
                     description={
                         needsConfirmation
                             ? 'Bantuan hanya dikira diterima selepas Pegawai atau Pentadbir mengesahkan bahawa ia telah diserahkan secara fizikal.'
-                            : 'Semua serahan bantuan yang direkodkan. Bantuan dikira sebaik sahaja ia direkodkan. Buang rekod yang tersilap.'
+                            : 'Senarai serahan bantuan yang direkodkan.'
                     }
                 />
 

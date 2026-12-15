@@ -22,7 +22,7 @@ export default function AidTypes({ aid_types }: Props) {
             <div className="space-y-6 px-4 py-6">
                 <Heading
                     title="Jenis Bantuan"
-                    description="Senarai jenis bantuan yang diagihkan oleh ruang kerja ini. Jenis bantuan dinyahaktifkan, tidak dipadam, supaya rekod lama kekal."
+                    description="Senarai jenis bantuan"
                 />
 
                 <div className="grid items-start gap-8 lg:grid-cols-2">

@@ -115,10 +115,7 @@ export default function Dashboard({
             <Head title="Dashboard" />
 
             <div className="space-y-8 px-4 py-6">
-                <Heading
-                    title="Dashboard Liputan"
-                    description="Sejauh mana program dan bantuan telah sampai kepada pengundi P.171 Sepanggar dalam ruang kerja ini. Angka sahaja, tanpa nama atau nombor IC."
-                />
+                <Heading title="Dashboard Liputan" />
 
                 <form
                     onSubmit={apply}
@@ -184,17 +181,17 @@ export default function Dashboard({
                 <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
                     <Kpi
                         testId="kpi-voters"
-                        label="Pengundi dicapai (unik)"
+                        label="Pengundi unik"
                         value={kpis.voters_reached}
                         hint={
                             kpis.temporary_reached > 0
                                 ? `Tidak termasuk ${number(kpis.temporary_reached)} peserta sementara`
-                                : 'Pengundi daftar P.171 yang pernah hadir'
+                                : 'Pengundi P.171 yang pernah hadir'
                         }
                     />
                     <Kpi
                         testId="kpi-recipients"
-                        label="Penerima bantuan (unik)"
+                        label="Penerima unik"
                         value={kpis.aid_recipients}
                         hint={`${number(kpis.aid_recipients_voters)} pengundi, ${number(kpis.aid_recipients_temporary)} peserta sementara`}
                     />
@@ -214,11 +211,7 @@ export default function Dashboard({
 
                 <div className="grid items-start gap-8 xl:grid-cols-2">
                     <section className="space-y-4">
-                        <Heading
-                            variant="small"
-                            title="Peta liputan P.171"
-                            description="26 Daerah Mengundi mengikut 3 DUN. Arahkan tetikus pada sesuatu daerah untuk melihat angkanya."
-                        />
+                        <Heading variant="small" title="Peta liputan P.171" />
                         <Suspense
                             fallback={
                                 <div className="flex h-[28rem] items-center justify-center rounded-lg border text-sm text-muted-foreground">
@@ -233,8 +226,7 @@ export default function Dashboard({
                     <section className="space-y-4">
                         <Heading
                             variant="small"
-                            title="Pengundi dicapai mengikut Daerah Mengundi"
-                            description="Disusun dari yang tertinggi. Pengundi dikira sekali sahaja."
+                            title="Pengundi unik mengikut Daerah Mengundi"
                         />
 
                         <div className="grid gap-3 sm:grid-cols-3">

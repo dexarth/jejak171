@@ -26,7 +26,7 @@ export default function ProgramIndex({ programs, filter, statuses }: Props) {
                 <div className="flex flex-wrap items-start justify-between gap-4">
                     <Heading
                         title="Program"
-                        description="Program komuniti yang dianjurkan oleh ruang kerja ini."
+                        description="Senarai program komuniti yang dianjurkan"
                     />
                     <Button asChild>
                         <Link href={create()} data-test="new-program-button">

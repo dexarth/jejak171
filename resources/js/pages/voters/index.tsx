@@ -16,7 +16,7 @@ export default function VoterSearch() {
             <div className="space-y-6 px-4 py-6">
                 <Heading
                     title="Profil Pengundi"
-                    description="Cari pengundi dalam daftar pemilih P.171 Sepanggar dengan nombor IC."
+                    description="Semak daftar pemilih P.171 Sepanggar (masukkan nombor IC)."
                 />
 
                 <Form
@@ -50,9 +50,10 @@ export default function VoterSearch() {
                 </Form>
 
                 <p className="max-w-md text-sm text-muted-foreground">
-                    Setiap paparan dan perubahan profil direkodkan dalam jejak
-                    audit. Nombor IC tidak disimpan dalam sejarah carian dan
-                    hanya dipaparkan dalam bentuk bertopeng.
+                    Sebarang aktiviti paparan dan pengubahsuaian profil akan
+                    direkodkan di dalam jejak audit. Bagi tujuan keselamatan,
+                    nombor kad pengenalan tidak akan disimpan dalam rekod
+                    sejarah carian dan hanya dipaparkan dalam format bertutup.
                 </p>
             </div>
         </>
