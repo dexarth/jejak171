@@ -31,6 +31,21 @@ return [
 
     /*
     |--------------------------------------------------------------------------
+    | Aid confirmation
+    |--------------------------------------------------------------------------
+    |
+    | Off (the default): aid counts as soon as it is recorded, and a Pegawai or
+    | Pentadbir can remove a record made by mistake. On: a handoff starts as
+    | "Menunggu pengesahan" and counts only after a Pegawai or Pentadbir confirms
+    | the physical handoff, and a confirmed one is final. Handoffs recorded while
+    | it was off stay as they are when it is switched on.
+    |
+    */
+
+    'aid_requires_confirmation' => (bool) env('AID_REQUIRES_CONFIRMATION', false),
+
+    /*
+    |--------------------------------------------------------------------------
     | Demo mode
     |--------------------------------------------------------------------------
     |

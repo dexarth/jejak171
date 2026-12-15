@@ -93,7 +93,8 @@ Reference figures: 119,503 SPR-registered voters (official) and ~130,000 (MP off
   - Every new program gets "Kaunter 01" automatically. Counters are chosen per session on the device, not tied to a user.
 - **How aid is built:**
   - Aid types are per workspace and start empty: only a Pentadbir adds them (`AidTypePolicy`, page "Jenis Bantuan"). A type is switched off, never deleted, so old handoffs keep their meaning.
-  - A handoff (`AidHandoff`) is created Pending by `RecordAidHandoff` and counts as received only after `ConfirmAidHandoff` by a Pegawai or Pentadbir, which stores who and when. A confirmed handoff is final: the model refuses to change or delete it. Only a pending one may be removed (`RemoveAidHandoff`, audited).
+  - **Confirmation is switched off by default (decision 2026-12-15).** `AID_REQUIRES_CONFIRMATION` (`config('jejak.aid_requires_confirmation')`, default false): a handoff is recorded as Confirmed straight away, with the recorder as `confirmed_by`, and its label is "Direkodkan". A Pegawai or Pentadbir can then remove one made by mistake (`RemoveAidHandoff`, audited), since nothing else can fix it. The original flow below is still built and tested, and comes back by setting the variable to true. Handoffs recorded while it was off stay as they are.
+  - With confirmation on: a handoff (`AidHandoff`) is created Pending by `RecordAidHandoff` and counts as received only after `ConfirmAidHandoff` by a Pegawai or Pentadbir, which stores who and when. A confirmed handoff is final: the model refuses to change or delete it. Only a pending one may be removed (`RemoveAidHandoff`, audited).
   - Who may do what is on `WorkspaceRole`: `canRecordAid` (Admin, Officer, CounterStaff), `canConfirmAid` (Admin, Officer), `canManageAidTypes` (Admin). Counter staff record only at the counter, for people already recorded as present, via the JSON endpoint `checkin.aid.store` (IC in the body, like the other counter endpoints). They never see the aid list or histories.
   - Aid is only at programs where `ActivityType::includesAid()` is true. The same person cannot get the same aid type twice at one program. A voter on the roll and a temporary participant are treated identically.
   - The model checks exactly one subject, quantity ≥ 1 and the pending/confirmed consistency. The matching CHECK constraints exist on MySQL only, so the model guards are what the tests cover.
@@ -120,7 +121,7 @@ Reference figures: 119,503 SPR-registered voters (official) and ~130,000 (MP off
 - **Bangsa** is a voluntary declaration. It defaults to `Tidak dinyatakan` and is never inferred.
 - Attendance requires the privacy notice confirmation (`Notis privasi telah disampaikan`).
 - **Voter status never gates aid eligibility.** Temporary participants get aid too.
-- Aid counts only after a Pegawai or Pentadbir confirms the physical handoff. Record who confirmed it and when.
+- Aid counts only after a Pegawai or Pentadbir confirms the physical handoff, when `AID_REQUIRES_CONFIRMATION` is on. It is off by default (see "How aid is built"). Record who confirmed it and when.
 - Audit trail for profile views, profile edits and aid confirmations.
 - No real voter data in seeders, factories, tests, fixtures, logs or commits. Use fake records ("Peserta Contoh A").
 - **Data residency is onshore in Malaysia.** Production runs on an Exabytes or Shinjiru KVM VPS (Ubuntu 24.04, Nginx, PHP-FPM 8.5, MySQL 8, Redis, Supervisor) behind Cloudflare, with encrypted nightly dumps off-site to R2 or AWS S3 Singapore. Do not propose Laravel Cloud or other offshore hosting, even though Boost ships a `deploying-to-cloud` skill.

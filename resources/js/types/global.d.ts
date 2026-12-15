@@ -11,6 +11,8 @@ declare module '@inertiajs/core' {
     export interface InertiaConfig {
         sharedPageProps: {
             name: string;
+            /** Whether aid counts only after a Pegawai or Pentadbir confirms the handoff. */
+            aid_requires_confirmation: boolean;
             auth: Auth;
             workspace: WorkspaceSummary | null;
             workspaces: WorkspaceSummary[];

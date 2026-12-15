@@ -3,8 +3,9 @@
 namespace App\Enums;
 
 /**
- * An aid handoff is Pending until a Pegawai or Pentadbir confirms that the aid was physically handed over.
- * Only Confirmed handoffs count as aid received. Confirmed is final.
+ * Only Confirmed handoffs count as aid received. With `jejak.aid_requires_confirmation` on, a handoff is Pending
+ * until a Pegawai or Pentadbir confirms that the aid was physically handed over, and Confirmed is final. With it
+ * off (the default), a handoff is recorded as Confirmed straight away, and the label says "Direkodkan".
  */
 enum AidStatus: string
 {
@@ -15,8 +16,13 @@ enum AidStatus: string
     {
         return match ($this) {
             self::Pending => 'Menunggu pengesahan',
-            self::Confirmed => 'Disahkan',
+            self::Confirmed => self::confirmationRequired() ? 'Disahkan' : 'Direkodkan',
         };
+    }
+
+    public static function confirmationRequired(): bool
+    {
+        return (bool) config('jejak.aid_requires_confirmation');
     }
 
     /**

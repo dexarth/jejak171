@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Voters;
 
 use App\Actions\Aid\RecordAidHandoff;
+use App\Enums\AidStatus;
 use App\Enums\AuditAction;
 use App\Enums\ProgramStatus;
 use App\Http\Controllers\Controller;
@@ -103,7 +104,9 @@ class PersonHistoryController extends Controller
             $request->validated('notes'),
         );
 
-        Inertia::flash('toast', ['type' => 'success', 'message' => 'Serahan bantuan direkodkan. Ia dikira selepas disahkan.']);
+        Inertia::flash('toast', ['type' => 'success', 'message' => AidStatus::confirmationRequired()
+            ? 'Serahan bantuan direkodkan. Ia dikira selepas disahkan.'
+            : 'Serahan bantuan direkodkan.']);
     }
 
     /**

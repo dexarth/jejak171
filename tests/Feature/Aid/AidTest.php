@@ -20,7 +20,11 @@ use Inertia\Testing\AssertableInertia as Assert;
 // Bantuan, Sejarah Individu and the review of temporary participants.
 // Every IC below has "00" place-of-birth digits, so none of them can belong to a real person.
 
+// These tests cover aid with confirmation switched on (a handoff is pending until a Pegawai or Pentadbir confirms it).
+// The tests at the end of the file cover the default, with confirmation off.
 beforeEach(function () {
+    config()->set('jejak.aid_requires_confirmation', true);
+
     $this->pejabat = Workspace::factory()->create(['key' => 'pejabat_yb', 'name' => 'Pejabat YB']);
     $this->parti = Workspace::factory()->create(['key' => 'parti', 'name' => 'Parti']);
 
@@ -208,7 +212,7 @@ it('writes an audit row for a recorded handoff that holds no personal data', fun
     $row = aidAudit(AuditAction::AidRecorded)->sole();
 
     expect($row->user_id)->toBe($this->officer->id)
-        ->and($row->changes)->toBe(['program_id' => $this->program->id, 'aid_type_id' => $this->bakul->id, 'quantity' => 2, 'subject' => 'voter']);
+        ->and($row->changes)->toBe(['program_id' => $this->program->id, 'aid_type_id' => $this->bakul->id, 'quantity' => 2, 'subject' => 'voter', 'counted_on_record' => false]);
 
     $dump = json_encode($row->toArray());
 
@@ -723,4 +727,85 @@ it('files aid for a voter of the shared roll under the active workspace', functi
     $this->actingAs($this->officer)->post(route('voters.aid.store', $this->voter), aidInput())->assertSessionDoesntHaveErrors();
 
     expect(AidHandoff::sole()->workspace_id)->toBe($this->pejabat->id);
+});
+
+// --- aid confirmation switched off (the default) ----------------------------------
+
+it('counts aid as soon as it is recorded when confirmation is off', function () {
+    config()->set('jejak.aid_requires_confirmation', false);
+
+    $this->actingAs($this->officer)->post(route('voters.aid.store', $this->voter), aidInput());
+
+    expect(AidHandoff::sole())
+        ->status->toBe(AidStatus::Confirmed)
+        ->recorded_by->toBe($this->officer->id)
+        ->confirmed_by->toBe($this->officer->id)
+        ->confirmed_at->not->toBeNull();
+
+    expect(aidAudit(AuditAction::AidRecorded)->sole()->changes)->toMatchArray(['counted_on_record' => true]);
+
+    $this->get(route('voters.history', $this->voter))->assertInertia(fn (Assert $page) => $page
+        ->where('kpis.aid_received', 1)
+        ->where('kpis.aid_pending', 0)
+        ->where('rows.0.aid.0.status.label', 'Direkodkan')
+        ->where('aid_requires_confirmation', false));
+});
+
+it('records counter aid as counted, labelled "Direkodkan", when confirmation is off', function () {
+    config()->set('jejak.aid_requires_confirmation', false);
+    aidAttend($this->voter);
+
+    $this->actingAs($this->staff);
+
+    aidCounterPost($this->ic)->assertCreated()->assertJson([
+        'handoff_status' => 'Direkodkan',
+        'aid_given' => [['aid_type' => 'Bakul Contoh', 'quantity' => 1, 'status' => 'Direkodkan']],
+    ]);
+
+    expect(AidHandoff::sole())->status->toBe(AidStatus::Confirmed)->recorded_by->toBe($this->staff->id);
+});
+
+it('still stops the same person getting the same aid twice at one program when confirmation is off', function () {
+    config()->set('jejak.aid_requires_confirmation', false);
+    aidAttend($this->voter);
+
+    $this->actingAs($this->staff);
+
+    aidCounterPost($this->ic)->assertCreated();
+    aidCounterPost($this->ic)->assertUnprocessable()->assertJsonValidationErrors('aid_type_id');
+
+    expect(AidHandoff::count())->toBe(1);
+});
+
+it('lets a Pegawai or Pentadbir remove a recorded handoff when confirmation is off, and audits it', function (string $actor) {
+    config()->set('jejak.aid_requires_confirmation', false);
+    $handoff = aidHandoff(['status' => AidStatus::Confirmed, 'confirmed_by' => $this->officer->id, 'confirmed_at' => now()]);
+
+    $this->actingAs($this->{$actor})->delete(route('aid.destroy', $handoff))->assertRedirect();
+
+    expect(AidHandoff::count())->toBe(0)
+        ->and(aidAudit(AuditAction::AidRemoved)->sole()->user_id)->toBe($this->{$actor}->id);
+})->with(['officer', 'admin']);
+
+it('does not let counter staff or a viewer remove a handoff when confirmation is off', function (string $actor) {
+    config()->set('jejak.aid_requires_confirmation', false);
+    $handoff = aidHandoff(['status' => AidStatus::Confirmed, 'confirmed_by' => $this->officer->id, 'confirmed_at' => now()]);
+
+    $this->actingAs($this->{$actor})->delete(route('aid.destroy', $handoff))->assertForbidden();
+
+    expect(AidHandoff::count())->toBe(1);
+})->with(['staff', 'viewer']);
+
+it('lists every handoff by default when confirmation is off', function () {
+    config()->set('jejak.aid_requires_confirmation', false);
+    aidHandoff(['status' => AidStatus::Confirmed, 'confirmed_by' => $this->officer->id, 'confirmed_at' => now()]);
+
+    $this->actingAs($this->officer)->get(route('aid.index'))->assertInertia(fn (Assert $page) => $page
+        ->component('aid/index')
+        ->has('handoffs.data', 1)
+        ->where('aid_requires_confirmation', false));
+});
+
+it('shares whether aid confirmation is on with every page', function () {
+    $this->actingAs($this->officer)->get(route('aid.index'))->assertInertia(fn (Assert $page) => $page->where('aid_requires_confirmation', true));
 });

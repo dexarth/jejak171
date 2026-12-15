@@ -16,7 +16,8 @@ use LogicException;
  * Aid handed to one person. The rules every handoff must meet are enforced here, so no code path can skip them:
  *  - exactly one subject: a voter on the roll, or a temporary participant (voter status never decides aid)
  *  - Pending has no confirmation. Confirmed always names who confirmed it and when
- *  - a Confirmed handoff is final: it is never changed or deleted
+ *  - a Confirmed handoff is never changed. It is not deleted either, unless aid confirmation is off: then a
+ *    Pegawai or Pentadbir may remove one made by mistake (RemoveAidHandoff, audited)
  *
  * @property int $id
  * @property int $workspace_id
@@ -66,7 +67,7 @@ class AidHandoff extends Model
         });
 
         static::deleting(function (AidHandoff $handoff): void {
-            if ($handoff->getOriginal('status') === AidStatus::Confirmed) {
+            if ($handoff->getOriginal('status') === AidStatus::Confirmed && AidStatus::confirmationRequired()) {
                 throw new LogicException('Serahan bantuan yang telah disahkan tidak boleh dipadam.');
             }
         });

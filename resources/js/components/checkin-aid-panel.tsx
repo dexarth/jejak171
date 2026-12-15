@@ -60,7 +60,9 @@ export function CheckInAidPanel({
             )) as AidRecordedResult;
 
             setMessage(
-                `${answer.aid_type} × ${answer.quantity} direkodkan (${answer.handoff_status.toLowerCase()}).`,
+                answer.handoff_status === 'Direkodkan'
+                    ? `${answer.aid_type} × ${answer.quantity} direkodkan.`
+                    : `${answer.aid_type} × ${answer.quantity} direkodkan (${answer.handoff_status.toLowerCase()}).`,
             );
             form.setData({
                 ...form.data,

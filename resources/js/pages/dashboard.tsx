@@ -1,4 +1,4 @@
-import { Head, router } from '@inertiajs/react';
+import { Head, router, usePage } from '@inertiajs/react';
 import { lazy, Suspense, useState } from 'react';
 import type { FormEvent } from 'react';
 import Heading from '@/components/heading';
@@ -72,6 +72,7 @@ export default function Dashboard({
     filters,
     programs,
 }: Props) {
+    const { aid_requires_confirmation: needsConfirmation } = usePage().props;
     const [programId, setProgramId] = useState(
         filters.program_id === null ? ALL : String(filters.program_id),
     );
@@ -207,7 +208,7 @@ export default function Dashboard({
                         testId="kpi-deliveries"
                         label="Jumlah serahan bantuan"
                         value={kpis.aid_deliveries}
-                        hint={`${number(kpis.aid_quantity)} unit. Hanya serahan yang disahkan dikira.`}
+                        hint={`${number(kpis.aid_quantity)} unit.${needsConfirmation ? ' Hanya serahan yang disahkan dikira.' : ''}`}
                     />
                 </div>
 

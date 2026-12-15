@@ -38,7 +38,7 @@ export type RecentCheckIn = {
 export type AidGiven = {
     aid_type: string;
     quantity: number;
-    /** The label: "Menunggu pengesahan" or "Disahkan". */
+    /** The label: "Menunggu pengesahan", "Disahkan", or "Direkodkan" when aid confirmation is off. */
     status: string;
 };
 

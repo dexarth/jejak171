@@ -1,4 +1,4 @@
-import { Head, Link, router } from '@inertiajs/react';
+import { Head, Link, router, usePage } from '@inertiajs/react';
 import { useState } from 'react';
 import Heading from '@/components/heading';
 import { Badge } from '@/components/ui/badge';
@@ -33,6 +33,8 @@ const formatDateTime = (iso: string) =>
 export default function AidIndex({ handoffs, filter, statuses }: Props) {
     const [action, setAction] = useState<Action | null>(null);
     const [working, setWorking] = useState(false);
+    // Off by default: aid then counts when recorded, and this page only lists handoffs and removes mistakes.
+    const { aid_requires_confirmation: needsConfirmation } = usePage().props;
 
     const run = () => {
         if (!action) {
@@ -62,41 +64,49 @@ export default function AidIndex({ handoffs, filter, statuses }: Props) {
             <div className="space-y-6 px-4 py-6">
                 <Heading
                     title="Serahan Bantuan"
-                    description="Bantuan hanya dikira diterima selepas Pegawai atau Pentadbir mengesahkan bahawa ia telah diserahkan secara fizikal."
+                    description={
+                        needsConfirmation
+                            ? 'Bantuan hanya dikira diterima selepas Pegawai atau Pentadbir mengesahkan bahawa ia telah diserahkan secara fizikal.'
+                            : 'Semua serahan bantuan yang direkodkan. Bantuan dikira sebaik sahaja ia direkodkan. Buang rekod yang tersilap.'
+                    }
                 />
 
-                <nav
-                    className="flex flex-wrap gap-2"
-                    aria-label="Tapis mengikut status"
-                >
-                    {statuses.map((status) => (
+                {needsConfirmation && (
+                    <nav
+                        className="flex flex-wrap gap-2"
+                        aria-label="Tapis mengikut status"
+                    >
+                        {statuses.map((status) => (
+                            <Button
+                                key={status.value}
+                                asChild
+                                size="sm"
+                                variant={
+                                    filter === status.value
+                                        ? 'default'
+                                        : 'outline'
+                                }
+                            >
+                                <Link
+                                    href={index({
+                                        query: { status: status.value },
+                                    })}
+                                >
+                                    {status.label}
+                                </Link>
+                            </Button>
+                        ))}
                         <Button
-                            key={status.value}
                             asChild
                             size="sm"
-                            variant={
-                                filter === status.value ? 'default' : 'outline'
-                            }
+                            variant={filter === null ? 'default' : 'outline'}
                         >
-                            <Link
-                                href={index({
-                                    query: { status: status.value },
-                                })}
-                            >
-                                {status.label}
+                            <Link href={index({ query: { status: 'all' } })}>
+                                Semua
                             </Link>
                         </Button>
-                    ))}
-                    <Button
-                        asChild
-                        size="sm"
-                        variant={filter === null ? 'default' : 'outline'}
-                    >
-                        <Link href={index({ query: { status: 'all' } })}>
-                            Semua
-                        </Link>
-                    </Button>
-                </nav>
+                    </nav>
+                )}
 
                 {handoffs.data.length === 0 ? (
                     <p className="rounded-lg border p-6 text-sm text-muted-foreground">
@@ -192,7 +202,8 @@ export default function AidIndex({ handoffs, filter, statuses }: Props) {
                                             >
                                                 {handoff.status.label}
                                             </Badge>
-                                            {handoff.confirmed_by &&
+                                            {needsConfirmation &&
+                                                handoff.confirmed_by &&
                                                 handoff.confirmed_at && (
                                                     <div className="mt-1 text-muted-foreground">
                                                         {handoff.confirmed_by},{' '}
@@ -203,21 +214,25 @@ export default function AidIndex({ handoffs, filter, statuses }: Props) {
                                                 )}
                                         </td>
                                         <td className="px-4 py-3">
-                                            {handoff.status.value ===
-                                                'pending' && (
+                                            {(handoff.status.value ===
+                                                'pending' ||
+                                                !needsConfirmation) && (
                                                 <div className="flex justify-end gap-2">
-                                                    <Button
-                                                        size="sm"
-                                                        onClick={() =>
-                                                            setAction({
-                                                                kind: 'confirm',
-                                                                handoff,
-                                                            })
-                                                        }
-                                                        data-test="confirm-button"
-                                                    >
-                                                        Sahkan serahan
-                                                    </Button>
+                                                    {handoff.status.value ===
+                                                        'pending' && (
+                                                        <Button
+                                                            size="sm"
+                                                            onClick={() =>
+                                                                setAction({
+                                                                    kind: 'confirm',
+                                                                    handoff,
+                                                                })
+                                                            }
+                                                            data-test="confirm-button"
+                                                        >
+                                                            Sahkan serahan
+                                                        </Button>
+                                                    )}
                                                     <Button
                                                         size="sm"
                                                         variant="ghost"

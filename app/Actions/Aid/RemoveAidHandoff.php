@@ -10,8 +10,9 @@ use App\Models\User;
 class RemoveAidHandoff
 {
     /**
-     * Remove a handoff that was recorded by mistake and never confirmed. The caller must already have
-     * authorised it (AidHandoffPolicy::delete). The model refuses to delete a confirmed one.
+     * Remove a handoff that was recorded by mistake. The caller must already have authorised it
+     * (AidHandoffPolicy::delete). With aid confirmation on, only a pending one can go: the model refuses to
+     * delete a confirmed one.
      *
      * The audit row is written first and names what was removed, but nothing about the person.
      */

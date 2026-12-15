@@ -73,7 +73,7 @@ enum WorkspaceRole: string
 
     /**
      * Who may write down that aid was handed to someone. Counter staff can, because they are the ones
-     * handing it over. It only counts once an Admin or Officer confirms it.
+     * handing it over. With aid confirmation on, it only counts once an Admin or Officer confirms it.
      */
     public function canRecordAid(): bool
     {

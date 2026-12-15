@@ -2,12 +2,14 @@
 
 namespace App\Policies;
 
+use App\Enums\AidStatus;
 use App\Models\AidHandoff;
 use App\Models\User;
 
 /**
  * Counter staff, Pegawai and Pentadbir write down that aid was handed over. Only a Pegawai or Pentadbir
- * sees the aid list, confirms the physical handoff, or removes a mistaken one. A confirmed handoff is final.
+ * sees the aid list, confirms the physical handoff, or removes a mistaken one. With aid confirmation on, a
+ * confirmed handoff is final; with it off, aid counts when recorded and any handoff may be removed.
  */
 class AidHandoffPolicy
 {
@@ -29,7 +31,8 @@ class AidHandoffPolicy
 
     public function delete(User $user, AidHandoff $handoff): bool
     {
-        return $this->mayConfirm($user) && $handoff->status->value === 'pending';
+        return $this->mayConfirm($user)
+            && ($handoff->status->value === 'pending' || ! AidStatus::confirmationRequired());
     }
 
     private function mayConfirm(User $user): bool

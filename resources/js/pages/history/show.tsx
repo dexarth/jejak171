@@ -1,4 +1,4 @@
-import { Form, Head, Link, router } from '@inertiajs/react';
+import { Form, Head, Link, router, usePage } from '@inertiajs/react';
 import { ArrowLeft, HandHelping } from 'lucide-react';
 import { useState } from 'react';
 import Heading from '@/components/heading';
@@ -78,6 +78,7 @@ export default function HistoryShow({
     const [aidTypeId, setAidTypeId] = useState('');
     const [programId, setProgramId] = useState(NO_PROGRAM);
     const [reviewing, setReviewing] = useState(false);
+    const { aid_requires_confirmation: needsConfirmation } = usePage().props;
 
     return (
         <>
@@ -116,7 +117,9 @@ export default function HistoryShow({
                         hint={
                             kpis.aid_pending > 0
                                 ? `${kpis.aid_pending} menunggu pengesahan`
-                                : 'Hanya serahan yang telah disahkan'
+                                : needsConfirmation
+                                  ? 'Hanya serahan yang telah disahkan'
+                                  : 'Semua serahan yang direkodkan'
                         }
                     />
                     <Kpi
@@ -266,7 +269,8 @@ export default function HistoryShow({
                                                                                 }
                                                                             </Badge>
                                                                         </div>
-                                                                        {item.confirmed_by &&
+                                                                        {needsConfirmation &&
+                                                                            item.confirmed_by &&
                                                                             item.confirmed_at && (
                                                                                 <div className="text-xs text-muted-foreground">
                                                                                     Disahkan
@@ -298,7 +302,11 @@ export default function HistoryShow({
                         <Heading
                             variant="small"
                             title="Rekod serahan baharu"
-                            description="Serahan bermula sebagai menunggu pengesahan dan dikira selepas disahkan."
+                            description={
+                                needsConfirmation
+                                    ? 'Serahan bermula sebagai menunggu pengesahan dan dikira selepas disahkan.'
+                                    : 'Serahan dikira sebaik sahaja ia direkodkan.'
+                            }
                         />
 
                         {aid_types.length === 0 ? (

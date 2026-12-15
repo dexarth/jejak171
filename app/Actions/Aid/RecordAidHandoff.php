@@ -18,7 +18,8 @@ use Illuminate\Validation\ValidationException;
 class RecordAidHandoff
 {
     /**
-     * Write down that aid was handed to someone. It starts Pending and counts only once confirmed.
+     * Write down that aid was handed to someone. With aid confirmation on it starts Pending and counts only
+     * once confirmed; with it off (the default) it counts straight away, recorded by the actor.
      * The caller must already have authorised it (AidHandoffPolicy::create).
      *
      * Voter status never decides aid: a voter on the roll and a temporary participant are treated alike.
@@ -55,6 +56,8 @@ class RecordAidHandoff
             ->where($subjectColumn, $subject->id)
             ->value('id');
 
+        $needsConfirmation = AidStatus::confirmationRequired();
+
         try {
             $handoff = AidHandoff::create([
                 'attendance_id' => $attendanceId,
@@ -63,8 +66,10 @@ class RecordAidHandoff
                 'temporary_participant_id' => $isVoter ? null : $subject->id,
                 'aid_type_id' => $type->id,
                 'quantity' => $quantity,
-                'status' => AidStatus::Pending,
+                'status' => $needsConfirmation ? AidStatus::Pending : AidStatus::Confirmed,
                 'recorded_by' => $actor->id,
+                'confirmed_by' => $needsConfirmation ? null : $actor->id,
+                'confirmed_at' => $needsConfirmation ? null : now(),
                 'notes' => $notes,
             ]);
         } catch (UniqueConstraintViolationException) {
@@ -77,6 +82,7 @@ class RecordAidHandoff
             'aid_type_id' => $type->id,
             'quantity' => $quantity,
             'subject' => $isVoter ? 'voter' : 'temporary_participant',
+            'counted_on_record' => ! $needsConfirmation,
         ]);
 
         return $handoff;

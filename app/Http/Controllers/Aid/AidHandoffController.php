@@ -14,8 +14,8 @@ use Inertia\Inertia;
 use Inertia\Response;
 
 /**
- * Serahan Bantuan: the aid list for Pegawai and Pentadbir, where handoffs are confirmed.
- * Aid counts only after one of them confirms that it was physically handed over.
+ * Serahan Bantuan: the aid list for Pegawai and Pentadbir. With aid confirmation on, handoffs are confirmed here
+ * and count only after that; with it off, aid counts when recorded and a mistaken one can be removed here.
  */
 class AidHandoffController extends Controller
 {
@@ -23,8 +23,8 @@ class AidHandoffController extends Controller
     {
         Gate::authorize('viewAny', AidHandoff::class);
 
-        // Pending by default: that is the work waiting to be done.
-        $status = AidStatus::tryFrom((string) $request->query('status', AidStatus::Pending->value));
+        // With confirmation on, pending is the default view: that is the work waiting to be done. Otherwise all.
+        $status = AidStatus::tryFrom((string) $request->query('status', AidStatus::confirmationRequired() ? AidStatus::Pending->value : 'all'));
 
         $handoffs = AidHandoff::query()
             ->with(['aidType', 'program', 'voter', 'temporaryParticipant', 'recorder', 'confirmer'])

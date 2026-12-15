@@ -40,6 +40,7 @@ class HandleInertiaRequests extends Middleware
         return [
             ...parent::share($request),
             'name' => config('app.name'),
+            'aid_requires_confirmation' => (bool) config('jejak.aid_requires_confirmation'),
             'auth' => [
                 'user' => $request->user(),
                 'is_super_admin' => $request->user()?->isSuperAdmin() === true,
