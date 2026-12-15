@@ -60,6 +60,18 @@ enum WorkspaceRole: string
     }
 
     /**
+     * Who may read the coverage dashboard. It holds counts only, never a name or an IC, which is why the
+     * Viewer (Pemerhati) may see it.
+     */
+    public function canViewDashboard(): bool
+    {
+        return match ($this) {
+            self::Admin, self::Officer, self::Viewer => true,
+            self::CounterStaff => false,
+        };
+    }
+
+    /**
      * Who may write down that aid was handed to someone. Counter staff can, because they are the ones
      * handing it over. It only counts once an Admin or Officer confirms it.
      */

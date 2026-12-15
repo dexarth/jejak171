@@ -31,7 +31,10 @@ it('lets an Admin or Officer with two-factor use the app', function (WorkspaceRo
 it('does not require two-factor of counter staff or viewers', function (WorkspaceRole $role) {
     $user = User::factory()->inWorkspace($this->pejabat, $role)->create();
 
-    $this->actingAs($user)->get(route('dashboard'))->assertOk();
+    $response = $this->actingAs($user)->get(route('dashboard'));
+
+    // A viewer sees the dashboard. Counter staff are sent on to the counter. Neither is sent to the security settings.
+    $role === WorkspaceRole::CounterStaff ? $response->assertRedirect(route('checkin.index')) : $response->assertOk();
 })->with([WorkspaceRole::CounterStaff, WorkspaceRole::Viewer]);
 
 it('requires two-factor when the user is an Officer in any workspace, even if working as a Viewer in another', function () {

@@ -3,6 +3,8 @@
 use App\Http\Controllers\Aid\AidHandoffController;
 use App\Http\Controllers\Aid\AidTypeController;
 use App\Http\Controllers\CheckIn\CheckInController;
+use App\Http\Controllers\Dashboard\BoundaryController;
+use App\Http\Controllers\Dashboard\DashboardController;
 use App\Http\Controllers\Programs\CounterController;
 use App\Http\Controllers\Programs\ProgramController;
 use App\Http\Controllers\Programs\ProgramStatusController;
@@ -20,7 +22,8 @@ Route::redirect('/', '/dashboard')->name('home');
 // Every page of the app goes in this group. two-factor.required sends Admins and Officers who have not
 // turned on two-factor authentication to the security settings page.
 Route::middleware(['auth', 'verified', 'two-factor.required'])->group(function () {
-    Route::inertia('dashboard', 'dashboard')->name('dashboard');
+    Route::get('dashboard', DashboardController::class)->name('dashboard');
+    Route::get('dashboard/boundaries/{layer}', BoundaryController::class)->whereIn('layer', ['duns', 'pdms'])->name('dashboard.boundaries');
 
     Route::post('workspaces/{workspace}/switch', SwitchWorkspaceController::class)->name('workspaces.switch');
 

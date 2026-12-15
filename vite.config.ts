@@ -67,6 +67,8 @@ export default defineConfig({
             'CLAUDE.md',
             'boost.json',
             'composer.json',
+            // Boundary shapes written by database/data/build_p171_boundaries.py: compact on purpose.
+            'database/data/**',
             'resources/js/components/ui/*',
             'resources/views/mail/*',
         ],
