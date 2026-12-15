@@ -3,7 +3,7 @@ import L from 'leaflet';
 import type { Layer, PathOptions } from 'leaflet';
 import 'leaflet/dist/leaflet.css';
 import { useEffect, useMemo, useState } from 'react';
-import { GeoJSON, MapContainer, useMap } from 'react-leaflet';
+import { GeoJSON, MapContainer, TileLayer, useMap } from 'react-leaflet';
 import { boundaries } from '@/routes/dashboard';
 import type { DashboardDistrict, DashboardDun } from '@/types';
 
@@ -12,11 +12,9 @@ type Props = {
     duns: DashboardDun[];
 };
 
-type Shapes = { duns: FeatureCollection; pdms: FeatureCollection };
-
 const codeOf = (feature?: Feature) => String(feature?.properties?.code ?? '');
 
-const load = async (layer: 'duns' | 'pdms'): Promise<FeatureCollection> => {
+const load = async (layer: 'pdms'): Promise<FeatureCollection> => {
     const response = await fetch(boundaries.url(layer), {
         headers: { Accept: 'application/geo+json' },
         credentials: 'same-origin',
@@ -45,20 +43,20 @@ function FitToShapes({ shapes }: { shapes: FeatureCollection }) {
 }
 
 /**
- * The P.171 map: the 26 polling districts shaded by unique voters reached, in the colour of their DUN, with
- * the 3 DUN outlines on top. There is no street map underneath, so the browser contacts no other server.
+ * The P.171 map: the 26 polling districts shaded by unique voters reached, in the colour of their DUN, over a
+ * plain grey world map (Esri Light Gray Base, which has no labels). The map tiles are the only thing the browser fetches from another server.
  */
 export default function CoverageMap({ districts, duns }: Props) {
-    const [shapes, setShapes] = useState<Shapes | null>(null);
+    const [shapes, setShapes] = useState<FeatureCollection | null>(null);
     const [failed, setFailed] = useState(false);
 
     useEffect(() => {
         let cancelled = false;
 
-        Promise.all([load('pdms'), load('duns')])
-            .then(([pdms, dunShapes]) => {
+        load('pdms')
+            .then((pdms) => {
                 if (!cancelled) {
-                    setShapes({ pdms, duns: dunShapes });
+                    setShapes(pdms);
                 }
             })
             .catch(() => !cancelled && setFailed(true));
@@ -71,10 +69,6 @@ export default function CoverageMap({ districts, duns }: Props) {
     const byCode = useMemo(
         () => new Map(districts.map((district) => [district.code, district])),
         [districts],
-    );
-    const dunByCode = useMemo(
-        () => new Map(duns.map((dun) => [dun.code, dun])),
-        [duns],
     );
     const max = Math.max(1, ...districts.map((district) => district.reached));
 
@@ -105,10 +99,10 @@ export default function CoverageMap({ districts, duns }: Props) {
 
         return {
             color: district?.color ?? '#6b7280',
-            weight: 1,
+            weight: 1.5,
             fillColor: district?.color ?? '#6b7280',
             fillOpacity:
-                district && district.reached > 0 ? 0.2 + 0.7 * share : 0.06,
+                district && district.reached > 0 ? 0.2 + 0.7 * share : 0.1,
         };
     };
 
@@ -139,28 +133,24 @@ export default function CoverageMap({ districts, duns }: Props) {
     return (
         <div className="space-y-3">
             <MapContainer
-                className="h-[28rem] w-full rounded-lg border bg-muted/30"
+                className="h-[28rem] w-full rounded-lg border"
                 center={[6.03, 116.2]}
                 zoom={11}
-                scrollWheelZoom={false}
-                attributionControl={false}
+                scrollWheelZoom
             >
-                <FitToShapes shapes={shapes.pdms} />
+                {/* A plain light-grey world map with no labels, so the district shapes stand out. */}
+                <TileLayer
+                    url="https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Light_Gray_Base/MapServer/tile/{z}/{y}/{x}"
+                    attribution="Tiles &copy; Esri &mdash; Esri, HERE, Garmin, FAO, NOAA, USGS, &copy; OpenStreetMap contributors"
+                    maxNativeZoom={16}
+                    maxZoom={18}
+                />
+                <FitToShapes shapes={shapes} />
                 <GeoJSON
                     key={version}
-                    data={shapes.pdms}
+                    data={shapes}
                     style={districtStyle}
                     onEachFeature={describe}
-                />
-                <GeoJSON
-                    data={shapes.duns}
-                    interactive={false}
-                    style={(feature) => ({
-                        color:
-                            dunByCode.get(codeOf(feature))?.color ?? '#374151',
-                        weight: 3,
-                        fill: false,
-                    })}
                 />
             </MapContainer>
 
