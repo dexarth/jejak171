@@ -1,6 +1,8 @@
 <?php
 
 use App\Http\Controllers\SwitchWorkspaceController;
+use App\Http\Controllers\Voters\VoterController;
+use App\Http\Controllers\Voters\VoterProfileController;
 use App\Http\Controllers\Workspaces\UserController;
 use Illuminate\Support\Facades\Route;
 
@@ -13,6 +15,14 @@ Route::middleware(['auth', 'verified', 'two-factor.required'])->group(function (
     Route::inertia('dashboard', 'dashboard')->name('dashboard');
 
     Route::post('workspaces/{workspace}/switch', SwitchWorkspaceController::class)->name('workspaces.switch');
+
+    // Profil Pengundi. The IC is only ever sent in the POST body of the search, never in a URL.
+    Route::prefix('voters')->name('voters.')->group(function () {
+        Route::get('/', [VoterController::class, 'index'])->name('index');
+        Route::post('search', [VoterController::class, 'search'])->middleware('throttle:60,1')->name('search');
+        Route::get('{voter}', [VoterController::class, 'show'])->name('show');
+        Route::patch('{voter}/profile', [VoterProfileController::class, 'update'])->name('profile.update');
+    });
 
     Route::prefix('workspace/users')->name('workspace.users.')->group(function () {
         Route::get('/', [UserController::class, 'index'])->name('index');

@@ -26,6 +26,18 @@ enum WorkspaceRole: string
     }
 
     /**
+     * Who may look voters up by IC and read or edit their profiles. Counter staff only check people in
+     * at a program, and Viewers see dashboard totals, never individuals.
+     */
+    public function canManageVoterProfiles(): bool
+    {
+        return match ($this) {
+            self::Admin, self::Officer => true,
+            self::CounterStaff, self::Viewer => false,
+        };
+    }
+
+    /**
      * Admin and Officer can see voter profiles and confirm aid, so they must use two-factor authentication.
      */
     public function requiresTwoFactor(): bool

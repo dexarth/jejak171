@@ -200,6 +200,7 @@ return [
         'ic' => 'No. IC',
         'ic_number' => 'No. IC',
         'address' => 'alamat',
+        'verified_address' => 'alamat disahkan',
         'remarks' => 'catatan',
         'ethnicity' => 'bangsa',
         'bangsa' => 'bangsa',
