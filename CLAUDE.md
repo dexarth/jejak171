@@ -125,6 +125,17 @@ Reference figures: 119,503 SPR-registered voters (official) and ~130,000 (MP off
 - No real voter data in seeders, factories, tests, fixtures, logs or commits. Use fake records ("Peserta Contoh A").
 - **Data residency is onshore in Malaysia.** Production runs on an Exabytes or Shinjiru KVM VPS (Ubuntu 24.04, Nginx, PHP-FPM 8.5, MySQL 8, Redis, Supervisor) behind Cloudflare, with encrypted nightly dumps off-site to R2 or AWS S3 Singapore. Do not propose Laravel Cloud or other offshore hosting, even though Boost ships a `deploying-to-cloud` skill.
 
+## Hosted demo (Railway)
+
+A demo with fake data only runs on Railway from the `Dockerfile` and `railway.json`. This is not production: production is the Malaysian VPS above, and the real roll must never go to Railway or any other offshore host.
+
+- Demo mode is `JEJAK_DEMO=true` (`config('jejak.demo')`). It lets `db:seed` create the demo users and fake voters with `APP_ENV=production`, all with the password in `DEMO_PASSWORD` (at least 12 characters, no default). The seeder refuses to run if the database holds any voter that is not named "Pengundi Contoh ...", so it can never be switched on over real data by mistake. Never set it on a deployment that will hold the SPR roll.
+- The container runs `migrate --force` and `db:seed --force` on every start (both safe to repeat), then `php artisan serve` on `$PORT`. Without `JEJAK_DEMO` the seed only adds the 2 workspaces and 26 districts.
+- Railway ends HTTPS, so set `TRUSTED_PROXIES=*` (`config/trustedproxy.php`), or asset links come out as `http://`. Also set `SESSION_SECURE_COOKIE=true`.
+- Variables to set on the app service: `APP_KEY` (`php artisan key:generate --show`), `IC_HASH_KEY` (a new one for the demo, never the real one), `APP_URL` (the Railway https domain), `JEJAK_DEMO`, `DEMO_PASSWORD`, `TRUSTED_PROXIES`, `SESSION_SECURE_COOKIE`, `DB_CONNECTION=mysql` and `DB_URL=${{MySQL.MYSQL_URL}}` (from the Railway MySQL service). Logs go to stderr (`LOG_CHANNEL`), so they show in Railway's log view.
+- `fakerphp/faker` is in `require`, not `require-dev`, because the demo seeders use the factories in production.
+- Invite emails go to the log on the demo (`MAIL_MAILER=log`): share the demo accounts instead. Admin and Officer accounts must still set up two-factor on first login.
+
 ## Conventions
 
 - UI copy is in Bahasa Melayu and uses the spec's own terms (above). Code identifiers are in English.

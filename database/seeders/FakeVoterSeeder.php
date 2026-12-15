@@ -17,11 +17,12 @@ class FakeVoterSeeder extends Seeder
      *
      *   FAKE_VOTER_COUNT=130000 php artisan db:seed --class=FakeVoterSeeder
      *
-     * Safe to run again: it only tops up to the target. Never runs in production.
+     * Safe to run again: it only tops up to the target. Never runs in production, except on a hosted demo
+     * (JEJAK_DEMO), where DatabaseSeeder has already checked that no real voter is in the database.
      */
     public function run(): void
     {
-        if (app()->isProduction()) {
+        if (app()->isProduction() && ! config('jejak.demo')) {
             throw new RuntimeException('Pengundi contoh tidak boleh disemai dalam production.');
         }
 

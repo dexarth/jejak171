@@ -29,4 +29,21 @@ return [
 
     'fake_voter_count' => (int) env('FAKE_VOTER_COUNT', 100),
 
+    /*
+    |--------------------------------------------------------------------------
+    | Demo mode
+    |--------------------------------------------------------------------------
+    |
+    | For a hosted demo that holds fake data only. It lets `db:seed` create the
+    | demo users and fake voters outside the local environment, with the password
+    | in DEMO_PASSWORD (there is no default, so a demo never has a known password).
+    | The seeder refuses to run if the database holds any voter that is not a fake
+    | one. Never switch this on for a deployment that holds the real SPR roll.
+    |
+    */
+
+    'demo' => (bool) env('JEJAK_DEMO', false),
+
+    'demo_password' => env('DEMO_PASSWORD'),
+
 ];
