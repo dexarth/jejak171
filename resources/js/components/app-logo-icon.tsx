@@ -1,13 +1,45 @@
 import type { SVGAttributes } from 'react';
 
+/**
+ * The JEJAK171 mark: a ballot with a tick going into a ballot box, on a navy tile. It carries its own
+ * colours, so it looks the same in light and dark mode. The same drawing is `public/favicon.svg`.
+ */
 export default function AppLogoIcon(props: SVGAttributes<SVGElement>) {
     return (
-        <svg {...props} viewBox="0 0 40 42" xmlns="http://www.w3.org/2000/svg">
-            <path
-                fillRule="evenodd"
-                clipRule="evenodd"
-                d="M17.2 5.63325L8.6 0.855469L0 5.63325V32.1434L16.2 41.1434L32.4 32.1434V23.699L40 19.4767V9.85547L31.4 5.07769L22.8 9.85547V18.2999L17.2 21.411V5.63325ZM38 18.2999L32.4 21.411V15.2545L38 12.1434V18.2999ZM36.9409 10.4439L31.4 13.5221L25.8591 10.4439L31.4 7.36561L36.9409 10.4439ZM24.8 18.2999V12.1434L30.4 15.2545V21.411L24.8 18.2999ZM23.8 20.0323L29.3409 23.1105L16.2 30.411L10.6591 27.3328L23.8 20.0323ZM7.6 27.9212L15.2 32.1434V38.2999L2 30.9666V7.92116L7.6 11.0323V27.9212ZM8.6 9.29991L3.05913 6.22165L8.6 3.14339L14.1409 6.22165L8.6 9.29991ZM30.4 24.8101L17.2 32.1434V38.2999L30.4 30.9666V24.8101ZM9.6 11.0323L15.2 7.92117V22.5221L9.6 25.6333V11.0323Z"
-            />
+        <svg
+            {...props}
+            viewBox="0 0 512 512"
+            xmlns="http://www.w3.org/2000/svg"
+        >
+            <rect width="512" height="512" rx="112" fill="#092841" />
+            <g transform="translate(23.25 35.5) scale(2.45)">
+                <rect x="60.5" y="97" width="78.5" height="6" fill="#82DBF5" />
+                <g transform="rotate(14.7 100.75 54.5)">
+                    <rect
+                        x="63.75"
+                        y="18.5"
+                        width="74"
+                        height="72"
+                        rx="5.5"
+                        fill="#FFFFFF"
+                    />
+                </g>
+                <path
+                    d="M81.5 52 L89.5 66 L125.5 42"
+                    fill="none"
+                    stroke="#C71842"
+                    strokeWidth="9"
+                    strokeLinejoin="miter"
+                    strokeMiterlimit="4"
+                />
+                <path
+                    d="M15.5 118.5 H175.5 V168.5 H15.5 Z M15.5 118.5 L27.5 97.5 M175.5 118.5 L164 97.5"
+                    fill="none"
+                    stroke="#82DBF5"
+                    strokeWidth="6.5"
+                    strokeLinejoin="miter"
+                />
+            </g>
         </svg>
     );
 }
