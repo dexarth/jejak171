@@ -10,6 +10,7 @@ use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Support\Carbon;
 
 /**
@@ -41,6 +42,22 @@ class Program extends Model
     public function pollingDistrict(): BelongsTo
     {
         return $this->belongsTo(PollingDistrict::class);
+    }
+
+    /**
+     * @return HasMany<Counter, $this>
+     */
+    public function counters(): HasMany
+    {
+        return $this->hasMany(Counter::class);
+    }
+
+    /**
+     * @return HasMany<Attendance, $this>
+     */
+    public function attendances(): HasMany
+    {
+        return $this->hasMany(Attendance::class);
     }
 
     /**

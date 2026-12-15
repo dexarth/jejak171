@@ -3,7 +3,7 @@
 namespace App\Models;
 
 use App\Enums\Gender;
-use App\Support\IcNumber;
+use App\Models\Concerns\HasEncryptedIc;
 use Database\Factories\VoterFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Hidden;
@@ -38,54 +38,7 @@ use Illuminate\Support\Carbon;
 class Voter extends Model
 {
     /** @use HasFactory<VoterFactory> */
-    use HasFactory;
-
-    /**
-     * Virtual attribute. Normalises the IC and fills both stored columns, so no code path can store
-     * one without the other or store a plain IC.
-     */
-    public function setIcAttribute(string|IcNumber $ic): void
-    {
-        $ic = $ic instanceof IcNumber ? $ic : IcNumber::from($ic);
-
-        $this->ic_encrypted = $ic->value();
-        $this->ic_hash = $ic->hash();
-    }
-
-    /**
-     * The decrypted IC. Use it to show a masked number or compute age. Never log, flash or send it on.
-     */
-    public function icNumber(): IcNumber
-    {
-        return IcNumber::from($this->ic_encrypted);
-    }
-
-    /**
-     * The only form of the IC fit for display: ******-**-0042.
-     */
-    public function maskedIc(): string
-    {
-        return $this->icNumber()->masked();
-    }
-
-    /**
-     * Age in whole years from the IC's birth date. Computed, never stored.
-     */
-    public function age(): ?int
-    {
-        return $this->icNumber()->age();
-    }
-
-    /**
-     * Find a voter by IC number in any format. Matches on the keyed hash, never on the IC itself.
-     * Returns null for input that is not a 12-digit IC.
-     */
-    public static function findByIc(string $raw): ?self
-    {
-        $ic = IcNumber::tryFrom($raw);
-
-        return $ic === null ? null : static::query()->where('ic_hash', $ic->hash())->first();
-    }
+    use HasEncryptedIc, HasFactory;
 
     /**
      * @param  Builder<Voter>  $query

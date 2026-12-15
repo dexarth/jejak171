@@ -49,6 +49,17 @@ enum WorkspaceRole: string
     }
 
     /**
+     * Who may record attendance at the counter. Viewers only see dashboard totals.
+     */
+    public function canCheckIn(): bool
+    {
+        return match ($this) {
+            self::Admin, self::Officer, self::CounterStaff => true,
+            self::Viewer => false,
+        };
+    }
+
+    /**
      * Admin and Officer can see voter profiles and confirm aid, so they must use two-factor authentication.
      */
     public function requiresTwoFactor(): bool

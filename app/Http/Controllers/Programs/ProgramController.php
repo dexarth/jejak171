@@ -7,6 +7,7 @@ use App\Enums\ActivityType;
 use App\Enums\ProgramStatus;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Programs\ProgramRequest;
+use App\Models\Counter;
 use App\Models\PollingDistrict;
 use App\Models\Program;
 use Illuminate\Http\RedirectResponse;
@@ -63,6 +64,9 @@ class ProgramController extends Controller
             'created_by' => $request->user()->id,
         ]);
 
+        // Every program starts with one counter, so check-in works the moment registration opens.
+        $program->counters()->create(['name' => 'Kaunter 01']);
+
         $opensRegistration = $request->validated('action') === 'open';
 
         if ($opensRegistration) {
@@ -87,6 +91,12 @@ class ProgramController extends Controller
 
         return Inertia::render('programs/show', [
             'program' => $this->present($program),
+            'counters' => array_values($program->counters()->withCount('attendances')->orderBy('name')->get()
+                ->map(fn (Counter $counter) => [
+                    'id' => $counter->id,
+                    'name' => $counter->name,
+                    'attendances' => $counter->attendances_count,
+                ])->all()),
         ]);
     }
 

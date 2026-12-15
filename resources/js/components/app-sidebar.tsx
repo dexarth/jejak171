@@ -1,5 +1,11 @@
 import { Link, usePage } from '@inertiajs/react';
-import { CalendarDays, LayoutGrid, Search, Users } from 'lucide-react';
+import {
+    CalendarDays,
+    ClipboardCheck,
+    LayoutGrid,
+    Search,
+    Users,
+} from 'lucide-react';
 import AppLogo from '@/components/app-logo';
 import { NavMain } from '@/components/nav-main';
 import { NavUser } from '@/components/nav-user';
@@ -14,6 +20,7 @@ import {
 } from '@/components/ui/sidebar';
 import { WorkspaceSwitcher } from '@/components/workspace-switcher';
 import { dashboard } from '@/routes';
+import { index as checkIn } from '@/routes/checkin';
 import { index as programs } from '@/routes/programs';
 import { index as voters } from '@/routes/voters';
 import { index as users } from '@/routes/workspace/users';
@@ -39,6 +46,19 @@ export function AppSidebar() {
             title: 'Profil Pengundi',
             href: voters(),
             icon: Search,
+        });
+    }
+
+    // The counter: Pentadbir, Pegawai and Petugas Kaunter.
+    if (
+        workspace?.role.value === 'admin' ||
+        workspace?.role.value === 'officer' ||
+        workspace?.role.value === 'counter_staff'
+    ) {
+        mainNavItems.push({
+            title: 'Pendaftaran Peserta',
+            href: checkIn(),
+            icon: ClipboardCheck,
         });
     }
 

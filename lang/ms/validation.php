@@ -215,6 +215,8 @@ return [
         'activity_type' => 'jenis aktiviti',
         'polling_district_id' => 'daerah mengundi',
         'status' => 'status',
+        'counter_id' => 'kaunter',
+        'privacy_notice_confirmed' => 'pengesahan notis privasi',
         'start_time' => 'masa mula',
         'end_time' => 'masa tamat',
     ],

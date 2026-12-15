@@ -1,4 +1,5 @@
 export type * from './auth';
+export type * from './checkin';
 export type * from './navigation';
 export type * from './program';
 export type * from './ui';

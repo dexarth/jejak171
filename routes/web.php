@@ -1,5 +1,7 @@
 <?php
 
+use App\Http\Controllers\CheckIn\CheckInController;
+use App\Http\Controllers\Programs\CounterController;
 use App\Http\Controllers\Programs\ProgramController;
 use App\Http\Controllers\Programs\ProgramStatusController;
 use App\Http\Controllers\SwitchWorkspaceController;
@@ -35,6 +37,17 @@ Route::middleware(['auth', 'verified', 'two-factor.required'])->group(function (
         Route::get('{program}/edit', [ProgramController::class, 'edit'])->name('edit');
         Route::patch('{program}', [ProgramController::class, 'update'])->name('update');
         Route::post('{program}/status', ProgramStatusController::class)->name('status');
+        Route::post('{program}/counters', [CounterController::class, 'store'])->name('counters.store');
+        Route::delete('{program}/counters/{counter}', [CounterController::class, 'destroy'])->name('counters.destroy');
+    });
+
+    // Pendaftaran Peserta (the counter). The three POST routes take an IC in the body and answer in JSON.
+    Route::prefix('check-in')->name('checkin.')->group(function () {
+        Route::get('/', [CheckInController::class, 'index'])->name('index');
+        Route::get('{program}', [CheckInController::class, 'show'])->name('show');
+        Route::post('{program}/lookup', [CheckInController::class, 'lookup'])->middleware('throttle:40,1')->name('lookup');
+        Route::post('{program}/attendances', [CheckInController::class, 'attend'])->middleware('throttle:60,1')->name('attendances.store');
+        Route::post('{program}/temporary-participants', [CheckInController::class, 'registerTemporary'])->middleware('throttle:30,1')->name('temporary.store');
     });
 
     Route::prefix('workspace/users')->name('workspace.users.')->group(function () {
