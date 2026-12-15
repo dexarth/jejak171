@@ -167,8 +167,9 @@ export default function HistoryShow({
                     </section>
                 )}
 
-                <div className="grid items-start gap-8 lg:grid-cols-[1fr_22rem]">
-                    <section className="space-y-4">
+                <div className="grid items-start gap-8 lg:grid-cols-[minmax(0,1fr)_22rem]">
+                    {/* min-w-0 lets this column shrink to the screen, so the table scrolls inside it. */}
+                    <section className="min-w-0 space-y-4">
                         <Heading variant="small" title="Sejarah" />
 
                         {rows.length === 0 ? (
@@ -177,7 +178,7 @@ export default function HistoryShow({
                             </p>
                         ) : (
                             <div className="overflow-x-auto rounded-lg border">
-                                <table className="w-full text-sm">
+                                <table className="w-full min-w-[40rem] text-sm">
                                     <thead className="bg-muted/50 text-left text-muted-foreground">
                                         <tr>
                                             <th className="px-4 py-2 font-medium">
