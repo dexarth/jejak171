@@ -814,3 +814,61 @@ it('shows the counters and how many people each recorded on the program page', f
             ->where('counters.1.attendances', 1)
         );
 });
+
+// --- privacy notice switched off (PRIVACY_NOTICE_REQUIRED) -----------------------------
+
+it('records attendance and registers a temporary participant without the privacy tick while the notice is not required', function () {
+    config(['jejak.privacy_notice_required' => false]);
+
+    $payload = ciAttend();
+    unset($payload['privacy_notice_confirmed']);
+
+    $this->actingAs($this->staff)
+        ->postJson(route('checkin.attendances.store', $this->program), $payload)
+        ->assertCreated();
+
+    expect(Attendance::sole()->privacy_notice_confirmed_at)->toBeNull();
+
+    $this->actingAs($this->staff)
+        ->postJson(route('checkin.temporary.store', $this->program), [
+            'ic' => $this->outsiderIc,
+            'name' => 'Peserta Contoh B',
+            'counter_id' => $this->counter->id,
+            'bangsa' => 'tidak_dinyatakan',
+        ])
+        ->assertCreated();
+
+    expect(Attendance::count())->toBe(2);
+});
+
+it('still stores the confirmation time when the notice is required', function () {
+    config(['jejak.privacy_notice_required' => true]);
+
+    $this->actingAs($this->staff)->postJson(route('checkin.attendances.store', $this->program), ciAttend())->assertCreated();
+
+    expect(Attendance::sole()->privacy_notice_confirmed_at)->not->toBeNull();
+});
+
+it('lets the model save an attendance without the confirmation while the notice is not required', function () {
+    config(['jejak.privacy_notice_required' => false]);
+
+    $attendance = Attendance::factory()->create([
+        'workspace_id' => $this->pejabat->id,
+        'program_id' => $this->program->id,
+        'counter_id' => $this->counter->id,
+        'voter_id' => $this->voter->id,
+        'privacy_notice_confirmed_at' => null,
+    ]);
+
+    expect($attendance->privacy_notice_confirmed_at)->toBeNull();
+});
+
+it('tells the counter screen whether the privacy tick is required', function () {
+    $this->actingAs($this->staff);
+
+    config(['jejak.privacy_notice_required' => false]);
+    $this->get(route('checkin.show', $this->program))->assertInertia(fn ($page) => $page->where('privacy_notice_required', false));
+
+    config(['jejak.privacy_notice_required' => true]);
+    $this->get(route('checkin.show', $this->program))->assertInertia(fn ($page) => $page->where('privacy_notice_required', true));
+});

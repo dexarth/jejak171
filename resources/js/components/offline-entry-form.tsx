@@ -1,3 +1,4 @@
+import { usePage } from '@inertiajs/react';
 import { WifiOff } from 'lucide-react';
 import { useState } from 'react';
 import type { FormEvent } from 'react';
@@ -30,6 +31,7 @@ const NOT_STATED = 'tidak_dinyatakan';
  * matches the person when the entry is sent. The entry stays on this device until then.
  */
 export function OfflineEntryForm({ bangsaOptions, onSave }: Props) {
+    const { privacy_notice_required: privacyRequired } = usePage().props;
     const [ic, setIc] = useState('');
     const [name, setName] = useState('');
     const [bangsa, setBangsa] = useState(NOT_STATED);
@@ -57,7 +59,7 @@ export function OfflineEntryForm({ bangsaOptions, onSave }: Props) {
             return;
         }
 
-        if (!privacy) {
+        if (privacyRequired && !privacy) {
             setError('Sahkan notis privasi telah disampaikan.');
 
             return;
@@ -70,7 +72,7 @@ export function OfflineEntryForm({ bangsaOptions, onSave }: Props) {
                 ic: digits,
                 name: name.trim(),
                 bangsa,
-                privacy_notice_confirmed: true,
+                privacy_notice_confirmed: privacyRequired && privacy,
             });
             setSaved(`${name.trim()} disimpan pada peranti ini.`);
             setIc('');
@@ -150,22 +152,26 @@ export function OfflineEntryForm({ bangsaOptions, onSave }: Props) {
                 </Select>
             </div>
 
-            <div className="flex items-start gap-3">
-                <Checkbox
-                    id="offline-privacy"
-                    checked={privacy}
-                    onCheckedChange={(checked) => setPrivacy(checked === true)}
-                />
-                <div className="grid gap-1">
-                    <Label htmlFor="offline-privacy">
-                        Notis privasi telah disampaikan
-                    </Label>
-                    <p className="text-xs text-muted-foreground">
-                        Bacakan notis privasi yang diluluskan kepada peserta
-                        sebelum menanda kotak ini.
-                    </p>
+            {privacyRequired && (
+                <div className="flex items-start gap-3">
+                    <Checkbox
+                        id="offline-privacy"
+                        checked={privacy}
+                        onCheckedChange={(checked) =>
+                            setPrivacy(checked === true)
+                        }
+                    />
+                    <div className="grid gap-1">
+                        <Label htmlFor="offline-privacy">
+                            Notis privasi telah disampaikan
+                        </Label>
+                        <p className="text-xs text-muted-foreground">
+                            Bacakan notis privasi yang diluluskan kepada peserta
+                            sebelum menanda kotak ini.
+                        </p>
+                    </div>
                 </div>
-            </div>
+            )}
 
             <InputError message={error ?? undefined} />
 

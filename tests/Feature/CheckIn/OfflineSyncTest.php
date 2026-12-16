@@ -282,3 +282,17 @@ it('accepts batches of up to 50 entries and nothing outside that', function () {
 
     expect(Attendance::count())->toBe(0);
 });
+
+it('records an offline entry with no privacy confirmation while the notice is not required, and sends it to review when it is', function () {
+    $this->actingAs($this->staff);
+
+    config(['jejak.privacy_notice_required' => false]);
+    $response = offSync([offEntry(['privacy_notice_confirmed' => false])]);
+
+    expect(offStatus($response))->toBe('recorded');
+
+    config(['jejak.privacy_notice_required' => true]);
+    $response = offSync([offEntry(['ic' => '800202007777', 'name' => 'Peserta Contoh B', 'privacy_notice_confirmed' => false])]);
+
+    expect(offStatus($response))->toBe('needs_review');
+});

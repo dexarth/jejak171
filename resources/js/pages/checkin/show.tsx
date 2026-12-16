@@ -79,7 +79,7 @@ export default function CheckInShow({
     recent,
     aid,
 }: Props) {
-    const { auth } = usePage().props;
+    const { auth, privacy_notice_required: privacyRequired } = usePage().props;
     const storageKey = `jejak171.counter.${program.id}`;
 
     // The counter is chosen at the start of a session and remembered on this device for this program.
@@ -223,30 +223,34 @@ export default function CheckInShow({
                 <InputError message={form.errors.bangsa} />
             </div>
 
-            <div className="grid gap-2">
-                <div className="flex items-start gap-3">
-                    <Checkbox
-                        id="privacy_notice_confirmed"
-                        checked={form.data.privacy_notice_confirmed}
-                        onCheckedChange={(checked) =>
-                            form.setData(
-                                'privacy_notice_confirmed',
-                                checked === true,
-                            )
-                        }
-                    />
-                    <div className="grid gap-1">
-                        <Label htmlFor="privacy_notice_confirmed">
-                            Notis privasi telah disampaikan
-                        </Label>
-                        <p className="text-xs text-muted-foreground">
-                            Bacakan notis privasi yang diluluskan kepada peserta
-                            sebelum menanda kotak ini.
-                        </p>
+            {privacyRequired && (
+                <div className="grid gap-2">
+                    <div className="flex items-start gap-3">
+                        <Checkbox
+                            id="privacy_notice_confirmed"
+                            checked={form.data.privacy_notice_confirmed}
+                            onCheckedChange={(checked) =>
+                                form.setData(
+                                    'privacy_notice_confirmed',
+                                    checked === true,
+                                )
+                            }
+                        />
+                        <div className="grid gap-1">
+                            <Label htmlFor="privacy_notice_confirmed">
+                                Notis privasi telah disampaikan
+                            </Label>
+                            <p className="text-xs text-muted-foreground">
+                                Bacakan notis privasi yang diluluskan kepada
+                                peserta sebelum menanda kotak ini.
+                            </p>
+                        </div>
                     </div>
+                    <InputError
+                        message={form.errors.privacy_notice_confirmed}
+                    />
                 </div>
-                <InputError message={form.errors.privacy_notice_confirmed} />
-            </div>
+            )}
         </>
     );
 

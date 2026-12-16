@@ -62,6 +62,22 @@ return [
 
     /*
     |--------------------------------------------------------------------------
+    | Privacy notice at the counter
+    |--------------------------------------------------------------------------
+    |
+    | Off by default, for now. Off means the counter screens do not ask staff to
+    | tick that the privacy notice was given, and an attendance can be recorded
+    | without it (the confirmation time stays empty). On means the tick is
+    | required everywhere an attendance is recorded, including entries typed
+    | offline, and the model refuses an attendance without it. Turn it on once the
+    | client supplies the approved notice, and certainly before real voter data.
+    |
+    */
+
+    'privacy_notice_required' => (bool) env('PRIVACY_NOTICE_REQUIRED', false),
+
+    /*
+    |--------------------------------------------------------------------------
     | Aid confirmation
     |--------------------------------------------------------------------------
     |

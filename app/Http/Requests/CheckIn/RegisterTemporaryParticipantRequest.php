@@ -20,7 +20,8 @@ class RegisterTemporaryParticipantRequest extends CheckInRequest
             'name' => ['required', 'string', 'max:255'],
             'counter_id' => ['required', 'integer', Rule::exists('counters', 'id')->where('program_id', $program instanceof Program ? $program->id : 0)],
             'bangsa' => ['required', Rule::enum(Bangsa::class)],
-            'privacy_notice_confirmed' => ['accepted'],
+            // Only asked while PRIVACY_NOTICE_REQUIRED is on.
+            'privacy_notice_confirmed' => config('jejak.privacy_notice_required') ? ['accepted'] : ['nullable'],
         ];
     }
 

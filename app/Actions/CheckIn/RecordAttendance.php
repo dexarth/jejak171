@@ -20,7 +20,7 @@ class RecordAttendance
 {
     /**
      * Record that a person attended a program at a counter. The caller must already have authorised it
-     * (ProgramPolicy::checkIn) and confirmed that the privacy notice was given.
+     * (ProgramPolicy::checkIn) and, when PRIVACY_NOTICE_REQUIRED is on, confirmed that the privacy notice was given.
      *
      * A declared Bangsa is saved where that person's Bangsa lives: the workspace profile for a voter, the
      * participant row for a temporary participant. "Tidak dinyatakan" never overwrites an earlier
@@ -49,7 +49,7 @@ class RecordAttendance
                 'counter_id' => $counter->id,
                 'voter_id' => $isVoter ? $subject->id : null,
                 'temporary_participant_id' => $isVoter ? null : $subject->id,
-                'privacy_notice_confirmed_at' => now(),
+                'privacy_notice_confirmed_at' => config('jejak.privacy_notice_required') ? now() : null,
                 'recorded_by' => $actor->id,
                 'recorded_at' => $at ?? now(),
             ]);

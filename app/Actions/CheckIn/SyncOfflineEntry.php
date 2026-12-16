@@ -51,7 +51,7 @@ class SyncOfflineEntry
             return $this->review('Nombor IC mesti 12 digit.');
         }
 
-        if (! filter_var($entry['privacy_notice_confirmed'] ?? false, FILTER_VALIDATE_BOOLEAN)) {
+        if (config('jejak.privacy_notice_required') && ! filter_var($entry['privacy_notice_confirmed'] ?? false, FILTER_VALIDATE_BOOLEAN)) {
             return $this->review('Notis privasi belum disahkan sebagai telah disampaikan.');
         }
 

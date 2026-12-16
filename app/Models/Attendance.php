@@ -15,7 +15,7 @@ use LogicException;
  * One person's attendance at one program, recorded at a counter. The rules every attendance must meet
  * are enforced here, so no code path can skip them:
  *  - exactly one subject: a voter on the roll, or a temporary participant
- *  - the privacy notice was confirmed
+ *  - the privacy notice was confirmed, while PRIVACY_NOTICE_REQUIRED is on
  *  - the program has registration open
  *
  * @property int $id
@@ -24,7 +24,7 @@ use LogicException;
  * @property int $counter_id
  * @property int|null $voter_id
  * @property int|null $temporary_participant_id
- * @property Carbon|null $privacy_notice_confirmed_at null only before the first save, which is refused
+ * @property Carbon|null $privacy_notice_confirmed_at null when PRIVACY_NOTICE_REQUIRED was off at the time (when on, a save without it is refused)
  * @property int $recorded_by
  * @property Carbon $recorded_at
  * @property Carbon|null $created_at
@@ -43,7 +43,7 @@ class Attendance extends Model
                 throw new LogicException('Kehadiran mesti untuk tepat satu peserta: pengundi atau peserta sementara.');
             }
 
-            if ($attendance->privacy_notice_confirmed_at === null) {
+            if (config('jejak.privacy_notice_required') && $attendance->privacy_notice_confirmed_at === null) {
                 throw new LogicException('Kehadiran tidak boleh direkod tanpa pengesahan notis privasi.');
             }
         });
