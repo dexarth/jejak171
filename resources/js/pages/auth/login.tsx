@@ -96,8 +96,8 @@ export default function Login({ status, canResetPassword }: Props) {
                         </div>
 
                         <p className="text-center text-sm text-muted-foreground">
-                            Akaun dicipta oleh pentadbir. Belum ada akaun? Minta
-                            pentadbir ruang kerja anda menghantar jemputan.
+                            Sila hubungi Pentadbir sistem bagi mendapatkan akses
+                            akaun.
                         </p>
                     </>
                 )}
@@ -113,6 +113,5 @@ export default function Login({ status, canResetPassword }: Props) {
 }
 
 Login.layout = {
-    title: 'Log masuk ke akaun anda',
-    description: 'Masukkan emel dan kata laluan anda untuk log masuk',
+    title: 'Log masuk',
 };
