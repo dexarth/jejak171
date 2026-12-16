@@ -1,4 +1,4 @@
-import { Form, Head, Link, usePage } from '@inertiajs/react';
+import { Form, Head, Link } from '@inertiajs/react';
 import { ArrowLeft, History, Save } from 'lucide-react';
 import { useState } from 'react';
 import Heading from '@/components/heading';
@@ -40,6 +40,29 @@ function Field({
     );
 }
 
+/** An editable row laid out like Field, so the labels line up with the read-only rows above it. */
+function FormRow({
+    label,
+    htmlFor,
+    children,
+}: {
+    label: string;
+    htmlFor: string;
+    children: React.ReactNode;
+}) {
+    return (
+        <div className="grid gap-1 sm:grid-cols-[11rem_1fr] sm:gap-4">
+            <Label
+                htmlFor={htmlFor}
+                className="text-sm font-normal text-muted-foreground sm:pt-2"
+            >
+                {label}
+            </Label>
+            <div className="grid gap-2">{children}</div>
+        </div>
+    );
+}
+
 const formatDateTime = (iso: string) =>
     new Date(iso).toLocaleString('ms-MY', {
         dateStyle: 'medium',
@@ -47,14 +70,11 @@ const formatDateTime = (iso: string) =>
     });
 
 export default function VoterShow({ voter, profile, bangsa_options }: Props) {
-    const { workspace } = usePage().props;
     const [bangsa, setBangsa] = useState(profile.bangsa);
-
-    const addressIsVerified = profile.verified_address !== null;
 
     return (
         <>
-            <Head title={`Profil ${voter.name}`} />
+            <Head title={`Profil Pengundi: ${voter.name}`} />
 
             <div className="space-y-8 px-4 py-6">
                 <div className="space-y-3">
@@ -67,7 +87,7 @@ export default function VoterShow({ voter, profile, bangsa_options }: Props) {
                     <div className="flex flex-wrap items-start justify-between gap-3">
                         <Heading
                             title={voter.name}
-                            description={`Daftar pemilih bersama. Catatan di bawah hanya kelihatan dalam ruang kerja ${workspace?.name ?? ''}.`}
+                            description="Maklumat Pengundi"
                         />
                         <Button variant="outline" asChild>
                             <Link href={personHistory(voter.id)}>
@@ -78,15 +98,11 @@ export default function VoterShow({ voter, profile, bangsa_options }: Props) {
                     </div>
                 </div>
 
-                {/* Side by side on wide screens, stacked on narrow ones. */}
-                <div className="grid items-start gap-8 lg:grid-cols-2">
-                    <section className="space-y-4">
-                        <Heading
-                            variant="small"
-                            title="Maklumat daftar pemilih"
-                            description="Daripada daftar SPR. Tidak boleh diubah."
-                        />
+                <section className="space-y-4">
+                    <Heading variant="small" title="Profil Pengundi" />
 
+                    {/* Two cards under one heading, same top and same height: what the roll says, and what this workspace adds. */}
+                    <div className="grid items-stretch gap-6 lg:grid-cols-2">
                         <dl
                             className="space-y-3 rounded-lg border p-4"
                             data-test="voter-details"
@@ -107,31 +123,23 @@ export default function VoterShow({ voter, profile, bangsa_options }: Props) {
                                     ? `${voter.age} tahun`
                                     : '-'}
                             </Field>
-                            <Field label="Alamat (daftar SPR)">
+                            <Field label="Alamat Berdaftar">
                                 {voter.roll_address ?? '-'}
                             </Field>
                         </dl>
-                    </section>
-
-                    <section className="space-y-4">
-                        <Heading
-                            variant="small"
-                            title="Profil ruang kerja"
-                            description="Alamat disahkan, bangsa dan catatan disimpan berasingan daripada daftar SPR."
-                        />
 
                         <Form
                             {...update.form(voter.id)}
                             options={{ preserveScroll: true }}
-                            className="space-y-5 rounded-lg border p-4"
+                            className="space-y-3 rounded-lg border p-4"
                             data-test="voter-profile-form"
                         >
                             {({ processing, errors }) => (
                                 <>
-                                    <div className="grid gap-2">
-                                        <Label htmlFor="verified_address">
-                                            Alamat disahkan
-                                        </Label>
+                                    <FormRow
+                                        label="Alamat disahkan"
+                                        htmlFor="verified_address"
+                                    >
                                         <Input
                                             id="verified_address"
                                             name="verified_address"
@@ -145,18 +153,12 @@ export default function VoterShow({ voter, profile, bangsa_options }: Props) {
                                                 'Alamat yang telah disahkan'
                                             }
                                         />
-                                        <p className="text-xs text-muted-foreground">
-                                            {addressIsVerified
-                                                ? 'Alamat ini menggantikan alamat daftar SPR. Kosongkan untuk kembali kepada alamat SPR.'
-                                                : 'Kosong: alamat daftar SPR digunakan.'}
-                                        </p>
                                         <InputError
                                             message={errors.verified_address}
                                         />
-                                    </div>
+                                    </FormRow>
 
-                                    <div className="grid gap-2">
-                                        <Label htmlFor="bangsa">Bangsa</Label>
+                                    <FormRow label="Bangsa" htmlFor="bangsa">
                                         <input
                                             type="hidden"
                                             name="bangsa"
@@ -185,16 +187,10 @@ export default function VoterShow({ voter, profile, bangsa_options }: Props) {
                                                 )}
                                             </SelectContent>
                                         </Select>
-                                        <p className="text-xs text-muted-foreground">
-                                            Pengisytiharan sukarela oleh
-                                            individu. Jangan meneka daripada
-                                            nama atau IC.
-                                        </p>
                                         <InputError message={errors.bangsa} />
-                                    </div>
+                                    </FormRow>
 
-                                    <div className="grid gap-2">
-                                        <Label htmlFor="remarks">Catatan</Label>
+                                    <FormRow label="Catatan" htmlFor="remarks">
                                         <Textarea
                                             id="remarks"
                                             name="remarks"
@@ -203,37 +199,39 @@ export default function VoterShow({ voter, profile, bangsa_options }: Props) {
                                             rows={4}
                                         />
                                         <InputError message={errors.remarks} />
-                                    </div>
+                                    </FormRow>
 
-                                    <div className="flex flex-wrap items-center gap-4">
-                                        <Button
-                                            type="submit"
-                                            disabled={processing}
-                                        >
-                                            {processing ? (
-                                                <Spinner />
-                                            ) : (
-                                                <Save />
-                                            )}
-                                            Simpan profil
-                                        </Button>
-
-                                        {profile.verified_at && (
-                                            <p className="text-xs text-muted-foreground">
-                                                Dikemas kini oleh{' '}
-                                                {profile.verified_by ?? '-'}{' '}
-                                                pada{' '}
-                                                {formatDateTime(
-                                                    profile.verified_at,
+                                    <div className="grid gap-1 sm:grid-cols-[11rem_1fr] sm:gap-4">
+                                        <div className="flex flex-wrap items-center gap-4 sm:col-start-2">
+                                            <Button
+                                                type="submit"
+                                                disabled={processing}
+                                            >
+                                                {processing ? (
+                                                    <Spinner />
+                                                ) : (
+                                                    <Save />
                                                 )}
-                                            </p>
-                                        )}
+                                                Simpan profil
+                                            </Button>
+
+                                            {profile.verified_at && (
+                                                <p className="text-xs text-muted-foreground">
+                                                    Dikemas kini oleh{' '}
+                                                    {profile.verified_by ?? '-'}{' '}
+                                                    pada{' '}
+                                                    {formatDateTime(
+                                                        profile.verified_at,
+                                                    )}
+                                                </p>
+                                            )}
+                                        </div>
                                     </div>
                                 </>
                             )}
                         </Form>
-                    </section>
-                </div>
+                    </div>
+                </section>
             </div>
         </>
     );

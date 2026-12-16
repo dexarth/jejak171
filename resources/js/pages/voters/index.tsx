@@ -16,7 +16,7 @@ export default function VoterSearch() {
             <div className="space-y-6 px-4 py-6">
                 <Heading
                     title="Profil Pengundi"
-                    description="Semak daftar pemilih P.171 Sepanggar (masukkan nombor IC)."
+                    description="Semak profil pengundi P.171 Sepanggar (masukkan nombor IC)."
                 />
 
                 <Form

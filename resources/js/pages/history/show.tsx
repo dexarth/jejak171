@@ -107,10 +107,7 @@ export default function HistoryShow({
                     className="grid gap-4 sm:grid-cols-3"
                     data-test="history-kpis"
                 >
-                    <Kpi
-                        label="Program dihadiri"
-                        value={kpis.programs_attended}
-                    />
+                    <Kpi label="Program hadir" value={kpis.programs_attended} />
                     <Kpi
                         label="Bantuan diterima"
                         value={kpis.aid_received}

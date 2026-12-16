@@ -28,7 +28,7 @@ class VoterProfileController extends Controller
 
         Inertia::flash('toast', [
             'type' => 'success',
-            'message' => $changed === [] ? 'Tiada perubahan untuk disimpan.' : 'Profil pengundi telah dikemas kini.',
+            'message' => $changed === [] ? 'Tiada perubahan untuk disimpan.' : 'Profil Pengundi telah dikemas kini.',
         ]);
 
         return to_route('voters.show', $voter);

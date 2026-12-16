@@ -41,7 +41,7 @@ class PersonHistoryController extends Controller
             'masked_ic' => $voter->maskedIc(),
             'detail' => $voter->pollingDistrict->dun->code.' · '.$voter->pollingDistrict->code.' '.$voter->pollingDistrict->name,
             'back_url' => route('voters.show', $voter),
-            'back_label' => 'Profil pengundi',
+            'back_label' => 'Profil Pengundi',
             'aid_url' => route('voters.aid.store', $voter),
         ], PersonHistory::for($voter), null);
     }
