@@ -1,4 +1,4 @@
-import { Form, Head } from '@inertiajs/react';
+import { Form, Head, usePage } from '@inertiajs/react';
 import InputError from '@/components/input-error';
 import PasskeyVerify from '@/components/passkey-verify';
 import PasswordInput from '@/components/password-input';
@@ -17,11 +17,13 @@ type Props = {
 };
 
 export default function Login({ status, canResetPassword }: Props) {
+    const { passkeys_enabled: passkeysEnabled } = usePage().props;
+
     return (
         <>
             <Head title="Log masuk" />
 
-            <PasskeyVerify />
+            {passkeysEnabled && <PasskeyVerify />}
 
             <Form
                 {...store.form()}

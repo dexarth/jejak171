@@ -6,6 +6,7 @@ use App\Models\Membership;
 use App\Models\Workspace;
 use Illuminate\Http\Request;
 use Inertia\Middleware;
+use Laravel\Fortify\Features;
 
 class HandleInertiaRequests extends Middleware
 {
@@ -41,6 +42,7 @@ class HandleInertiaRequests extends Middleware
             ...parent::share($request),
             'name' => config('app.name'),
             'aid_requires_confirmation' => (bool) config('jejak.aid_requires_confirmation'),
+            'passkeys_enabled' => (bool) config('jejak.passkeys_enabled') && Features::enabled(Features::passkeys()),
             'auth' => [
                 'user' => $request->user(),
                 'is_super_admin' => $request->user()?->isSuperAdmin() === true,

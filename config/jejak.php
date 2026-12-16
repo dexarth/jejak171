@@ -31,6 +31,20 @@ return [
 
     /*
     |--------------------------------------------------------------------------
+    | Passkeys
+    |--------------------------------------------------------------------------
+    |
+    | Login with a passkey (WebAuthn), and registering passkeys in the security
+    | settings. Off by default. When off, the passkey routes answer 404 (see
+    | BlockPasskeysWhenDisabled) and the screens hide every passkey option.
+    | Passkeys already registered are kept, and work again if this is turned on.
+    |
+    */
+
+    'passkeys_enabled' => (bool) env('PASSKEYS_ENABLED', false),
+
+    /*
+    |--------------------------------------------------------------------------
     | Aid confirmation
     |--------------------------------------------------------------------------
     |

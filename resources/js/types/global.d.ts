@@ -13,6 +13,8 @@ declare module '@inertiajs/core' {
             name: string;
             /** Whether aid counts only after a Pegawai or Pentadbir confirms the handoff. */
             aid_requires_confirmation: boolean;
+            /** Whether login with a passkey is switched on (PASSKEYS_ENABLED). */
+            passkeys_enabled: boolean;
             auth: Auth;
             workspace: WorkspaceSummary | null;
             workspaces: WorkspaceSummary[];

@@ -16,6 +16,8 @@ test('security page is displayed', function () {
         'confirmPassword' => true,
     ]);
 
+    config(['jejak.passkeys_enabled' => true]);
+
     $user = User::factory()->create();
 
     $this->actingAs($user)
@@ -101,4 +103,38 @@ test('correct password must be provided to update password', function () {
     $response
         ->assertSessionHasErrors('current_password')
         ->assertRedirect(route('security.edit'));
+});
+
+test('passkeys are switched off by default: the screens hide them and every passkey route is a 404', function () {
+    $user = User::factory()->create();
+
+    $this->get(route('login'))
+        ->assertInertia(fn (Assert $page) => $page->where('passkeys_enabled', false));
+
+    $this->actingAs($user)
+        ->withSession(['auth.password_confirmed_at' => time()])
+        ->get(route('security.edit'))
+        ->assertInertia(fn (Assert $page) => $page
+            ->where('canManagePasskeys', false)
+            ->where('passkeys', [])
+            ->where('passkeys_enabled', false));
+
+    $this->getJson(route('passkey.login-options'))->assertNotFound();
+    $this->postJson(route('passkey.login'))->assertNotFound();
+    $this->get(route('well-known.passkeys'))->assertNotFound();
+
+    $this->actingAs($user)
+        ->withSession(['auth.password_confirmed_at' => time()])
+        ->getJson(route('passkey.registration-options'))
+        ->assertNotFound();
+});
+
+test('passkeys work again when they are switched on', function () {
+    config(['jejak.passkeys_enabled' => true]);
+
+    $this->get(route('login'))
+        ->assertInertia(fn (Assert $page) => $page->where('passkeys_enabled', true));
+
+    $this->getJson(route('passkey.login-options'))->assertOk();
+    $this->get(route('well-known.passkeys'))->assertOk();
 });

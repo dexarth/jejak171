@@ -1,4 +1,4 @@
-import { Form, Head } from '@inertiajs/react';
+import { Form, Head, usePage } from '@inertiajs/react';
 import InputError from '@/components/input-error';
 import PasswordInput from '@/components/password-input';
 import { Button } from '@/components/ui/button';
@@ -12,19 +12,23 @@ import {
 import PasskeyVerify from '@/components/passkey-verify';
 
 export default function ConfirmPassword() {
+    const { passkeys_enabled: passkeysEnabled } = usePage().props;
+
     return (
         <>
             <Head title="Sahkan kata laluan" />
 
-            <PasskeyVerify
-                routes={{
-                    options: confirmOptions(),
-                    submit: confirmStore(),
-                }}
-                label="Sahkan dengan passkey"
-                loadingLabel="Mengesahkan..."
-                separator="Atau sahkan dengan kata laluan"
-            />
+            {passkeysEnabled && (
+                <PasskeyVerify
+                    routes={{
+                        options: confirmOptions(),
+                        submit: confirmStore(),
+                    }}
+                    label="Sahkan dengan passkey"
+                    loadingLabel="Mengesahkan..."
+                    separator="Atau sahkan dengan kata laluan"
+                />
+            )}
 
             <Form {...store.form()} resetOnSuccess={['password']}>
                 {({ processing, errors }) => (
