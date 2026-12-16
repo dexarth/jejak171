@@ -27,16 +27,32 @@ const load = async (layer: 'pdms'): Promise<FeatureCollection> => {
     return (await response.json()) as FeatureCollection;
 };
 
-/** Zooms to the P.171 shapes once they are on the map. */
+/** How far the map may be zoomed out from the view that fits all of P.171, and how far in. */
+const ZOOM_OUT_STEPS = 1;
+const ZOOM_IN_STEPS = 3;
+
+/**
+ * Zooms to the P.171 shapes once they are on the map, then limits the zoom to a useful range around that view:
+ * one step out still shows the whole parliament seat in its surroundings, and three steps in is the detail of a single
+ * polling district. Panning is held near the seat too, so nobody scrolls off to another country.
+ */
 function FitToShapes({ shapes }: { shapes: FeatureCollection }) {
     const map = useMap();
 
     useEffect(() => {
         const bounds = L.geoJSON(shapes).getBounds();
 
-        if (bounds.isValid()) {
-            map.fitBounds(bounds, { padding: [12, 12] });
+        if (!bounds.isValid()) {
+            return;
         }
+
+        const padding = L.point(12, 12);
+        const fitZoom = map.getBoundsZoom(bounds, false, padding);
+
+        map.setMinZoom(fitZoom - ZOOM_OUT_STEPS);
+        map.setMaxZoom(fitZoom + ZOOM_IN_STEPS);
+        map.setMaxBounds(bounds.pad(0.75));
+        map.fitBounds(bounds, { padding: [12, 12] });
     }, [map, shapes]);
 
     return null;
@@ -137,13 +153,14 @@ export default function CoverageMap({ districts, duns }: Props) {
                 center={[6.03, 116.2]}
                 zoom={11}
                 scrollWheelZoom
+                maxBoundsViscosity={1}
             >
                 {/* A plain light-grey world map with no labels, so the district shapes stand out. */}
                 <TileLayer
                     url="https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Light_Gray_Base/MapServer/tile/{z}/{y}/{x}"
                     attribution="Tiles &copy; Esri &mdash; Esri, HERE, Garmin, FAO, NOAA, USGS, &copy; OpenStreetMap contributors"
                     maxNativeZoom={16}
-                    maxZoom={18}
+                    maxZoom={19}
                 />
                 <FitToShapes shapes={shapes} />
                 <GeoJSON
