@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+<defs>
+<mask id="tick" maskUnits="userSpaceOnUse" x="0" y="0" width="200" height="200">
+<rect width="200" height="200" fill="#fff"/>
+<path d="M81.5 52 L89.5 66 L125.5 42" fill="none" stroke="#000" stroke-width="9" stroke-linejoin="miter" stroke-miterlimit="4"/>
+</mask>
+</defs>
+<g transform="translate(23.25 35.50) scale(2.45)" fill="#FFFFFF" stroke="none">
+<rect x="60.5" y="97" width="78.5" height="6"/>
+<g mask="url(#tick)"><g transform="rotate(14.7 100.75 54.5)"><rect x="63.75" y="18.5" width="74" height="72" rx="5.5"/></g></g>
+<path d="M15.5 118.5 H175.5 V168.5 H15.5 Z M15.5 118.5 L27.5 97.5 M175.5 118.5 L164 97.5" fill="none" stroke="#FFFFFF" stroke-width="6.5" stroke-linejoin="miter"/>
+</g></svg>
