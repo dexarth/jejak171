@@ -149,7 +149,7 @@ export default function CoverageMap({ districts, duns }: Props) {
     return (
         <div className="space-y-3">
             <MapContainer
-                className="h-[28rem] w-full rounded-lg border"
+                className="isolate h-[28rem] w-full rounded-lg border"
                 center={[6.03, 116.2]}
                 zoom={11}
                 scrollWheelZoom
