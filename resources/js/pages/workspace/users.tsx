@@ -38,7 +38,11 @@ const requiresTwoFactor = (role: WorkspaceRole['value']) =>
     role === 'admin' || role === 'officer';
 
 export default function WorkspaceUsers({ members, roles }: Props) {
-    const { workspace, errors } = usePage().props;
+    const {
+        workspace,
+        errors,
+        two_factor_required: twoFactorRequired,
+    } = usePage().props;
     const [inviteRole, setInviteRole] =
         useState<WorkspaceRole['value']>('viewer');
     const [memberToRemove, setMemberToRemove] =
@@ -161,13 +165,16 @@ export default function WorkspaceUsers({ members, roles }: Props) {
                         )}
                     </Form>
 
-                    {inviteRole && requiresTwoFactor(inviteRole) && (
-                        <p className="flex items-center gap-2 text-sm text-muted-foreground">
-                            <ShieldAlert className="size-4 shrink-0" />
-                            Pentadbir dan Pegawai mesti mengaktifkan pengesahan
-                            dua faktor sebelum boleh menggunakan sistem.
-                        </p>
-                    )}
+                    {twoFactorRequired &&
+                        inviteRole &&
+                        requiresTwoFactor(inviteRole) && (
+                            <p className="flex items-center gap-2 text-sm text-muted-foreground">
+                                <ShieldAlert className="size-4 shrink-0" />
+                                Pentadbir dan Pegawai mesti mengaktifkan
+                                pengesahan dua faktor sebelum boleh menggunakan
+                                sistem.
+                            </p>
+                        )}
                 </section>
 
                 <section className="space-y-3">
@@ -260,9 +267,10 @@ export default function WorkspaceUsers({ members, roles }: Props) {
                                                         Aktif
                                                     </Badge>
                                                 )}
-                                                {requiresTwoFactor(
-                                                    member.role.value,
-                                                ) &&
+                                                {twoFactorRequired &&
+                                                    requiresTwoFactor(
+                                                        member.role.value,
+                                                    ) &&
                                                     !member.pending &&
                                                     (member.two_factor ? (
                                                         <Badge variant="outline">

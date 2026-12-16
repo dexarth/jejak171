@@ -122,10 +122,14 @@ class User extends Authenticatable implements MustVerifyEmail, PasskeyUser
 
     /**
      * Whether the user holds a role (in any workspace) that requires two-factor authentication.
-     * A super admin always does.
+     * A super admin always does. Nobody does while TWO_FACTOR_REQUIRED is off (config jejak.two_factor_required).
      */
     public function mustUseTwoFactor(): bool
     {
+        if (! config('jejak.two_factor_required')) {
+            return false;
+        }
+
         if ($this->is_super_admin) {
             return true;
         }

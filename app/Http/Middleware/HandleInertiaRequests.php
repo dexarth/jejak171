@@ -42,6 +42,7 @@ class HandleInertiaRequests extends Middleware
             ...parent::share($request),
             'name' => config('app.name'),
             'aid_requires_confirmation' => (bool) config('jejak.aid_requires_confirmation'),
+            'two_factor_required' => (bool) config('jejak.two_factor_required'),
             'passkeys_enabled' => (bool) config('jejak.passkeys_enabled') && Features::enabled(Features::passkeys()),
             'auth' => [
                 'user' => $request->user(),

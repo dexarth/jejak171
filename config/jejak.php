@@ -45,6 +45,23 @@ return [
 
     /*
     |--------------------------------------------------------------------------
+    | Mandatory two-factor authentication
+    |--------------------------------------------------------------------------
+    |
+    | Off by default, for testing and demos. Off means two-factor is not in use at
+    | all: nobody is forced to set it up (User::mustUseTwoFactor), nobody is asked
+    | for the code at login, even an account that set it up earlier
+    | (RedirectIfTwoFactorRequired), and the security settings hide the setup.
+    | On means Pentadbir, Pegawai and the super admin cannot use the app until they
+    | have confirmed two-factor, and then they are asked for the code at login.
+    | Turn it on before the system holds real voter data.
+    |
+    */
+
+    'two_factor_required' => (bool) env('TWO_FACTOR_REQUIRED', false),
+
+    /*
+    |--------------------------------------------------------------------------
     | Aid confirmation
     |--------------------------------------------------------------------------
     |
