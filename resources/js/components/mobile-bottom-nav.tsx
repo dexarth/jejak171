@@ -6,7 +6,7 @@ import {
     MoreHorizontal,
     Settings,
 } from 'lucide-react';
-import { useState } from 'react';
+import { useMobileMenu } from '@/components/mobile-menu-context';
 import { Sheet, SheetContent, SheetTitle } from '@/components/ui/sheet';
 import { UserInfo } from '@/components/user-info';
 import { useCurrentUrl } from '@/hooks/use-current-url';
@@ -36,7 +36,7 @@ export function MobileBottomNav() {
     const { auth, workspace, workspaces } = usePage().props;
     const { currentUrl, isCurrentUrl } = useCurrentUrl();
     const logout = useLogout();
-    const [moreOpen, setMoreOpen] = useState(false);
+    const { open: moreOpen, setOpen: setMoreOpen } = useMobileMenu();
 
     if (!auth.user) {
         return null;
